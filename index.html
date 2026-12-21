@@ -1116,6 +1116,12 @@
               <button type="button" id="adminSoundBtn" class="btn btn-royal btn-sm" onclick="toggleSound()">
                 <span id="adminSoundLabel">Som: Ativar</span>
               </button>
+              <button type="button" id="adminNotifyBtn" class="btn btn-royal btn-sm" onclick="enableMPSNotifications()">
+                Ativar notificações
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="testMPSNotification()">
+                Testar notificação
+              </button>
               <button type="button" class="btn btn-outline btn-sm" onclick="testAlertSound()">
                 Testar Som
               </button>
@@ -1354,18 +1360,18 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
-
+     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
     window.MPSFirebaseSDK = {
       connect: function (cfg, onOrdersSync, onStatusChange) {
-        try {
+       try {
           if (!cfg || !cfg.databaseURL) return false;
           var cleanUrl = String(cfg.databaseURL).trim().replace(/\/+$/, "");
           var appName = "mps_rtdb_" + btoa(cleanUrl).replace(/[^a-zA-Z0-9]/g, "").slice(0, 14);
           var existing = getApps().find(function (a) { return a.name === appName; });
           var app = existing || initializeApp({
             databaseURL: cleanUrl,
-            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyDemoKeyForRealtimeDatabase123456"
+            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyCUTA2_6sE_UIEEOvR7pHJRgAFaZOSTYyk"
           }, appName);
           var db = getDatabase(app);
           var ordersRef = ref(db, "mps_buscas_entregas/orders");
@@ -1388,6 +1394,56 @@
           return false;
         }
       },
+      enableNotifications: async function () {
+        try {
+          if (!(await isSupported())) throw new Error("Este navegador não oferece suporte ao Firebase Messaging.");
+          if (!("Notification" in window)) throw new Error("Este navegador não oferece notificações.");
+          var permission = await Notification.requestPermission();
+          if (permission !== "granted") throw new Error("Permissão de notificações não concedida.");
+          var fcmConfig = {
+            apiKey: "AIzaSyCUTA2_6sE_UIEEOvR7pHJRgAFaZOSTYyk",
+            authDomain: "alo-motorista-app.firebaseapp.com",
+            projectId: "alo-motorista-app",
+            storageBucket: "alo-motorista-app.firebasestorage.app",
+            messagingSenderId: "463380614232",
+            appId: "1:463380614232:web:df5c3c4f48a843c9030e2d",
+            measurementId: "G-D6ZX8LS3Q1"
+          };
+          var fcmApp = getApps().find(function (a) { return a.name === "mps_fcm_app"; }) || initializeApp(fcmConfig, "mps_fcm_app");
+          var registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+          await navigator.serviceWorker.ready;
+          var messaging = getMessaging(fcmApp);
+          var token = await getToken(messaging, {
+            vapidKey: "BPbL30xaVBC0iLDIWX_jgsK6-chhIRi66PZO9NP1ejMNfH87kfUFXFRi_6mKQAjrKrh8JtgMkb-76wAOcrmy4Ps",
+            serviceWorkerRegistration: registration
+          });
+          if (!token) throw new Error("O Firebase não retornou um token para este aparelho.");
+          localStorage.setItem("mps_fcm_admin_token", token);
+          if (!window.__mpsFcmForegroundBound) {
+            onMessage(messaging, function (payload) {
+              var title = (payload && payload.notification && payload.notification.title) || (payload && payload.data && payload.data.title) || "MPS Buscas e Entregas";
+              var body = (payload && payload.notification && payload.notification.body) || (payload && payload.data && payload.data.body) || "Você recebeu uma atualização.";
+              if (typeof window.showMPSNotificationToast === "function") window.showMPSNotificationToast(title + ": " + body);
+            });
+            window.__mpsFcmForegroundBound = true;
+          }
+          return { token: token, registration: registration };
+        } catch (error) {
+          throw error;
+        }
+      },
+      testNotification: async function () {
+        if (!("Notification" in window) || Notification.permission !== "granted") {
+          throw new Error("Primeiro toque em Ativar notificações e permita as notificações.");
+        }
+        var registration = await navigator.serviceWorker.ready;
+        await registration.showNotification("MPS Buscas e Entregas", {
+          body: "Teste concluído: este aparelho consegue exibir notificações.",
+          icon: "./icon.svg",
+          tag: "mps-teste-notificacao"
+        });
+        return true;
+      },
       publishOrder: async function (cfg, order) {
         if (!cfg || !cfg.databaseURL || !order || !order.code) return false;
         try {
@@ -1396,7 +1452,7 @@
           var existing = getApps().find(function (a) { return a.name === appName; });
           var app = existing || initializeApp({
             databaseURL: cleanUrl,
-            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyDemoKeyForRealtimeDatabase123456"
+            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyCUTA2_6sE_UIEEOvR7pHJRgAFaZOSTYyk"
           }, appName);
           var db = getDatabase(app);
           var safeKey = String(order.code).replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -1451,7 +1507,6 @@
             start_url: "./",
             display: "standalone",
             background_color: "#0B1F3A",
-            theme_color: "#0B1F3A"
           };
           var blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
           var mUrl = URL.createObjectURL(blob);
@@ -1463,10 +1518,10 @@
 
         try {
           if ("serviceWorker" in navigator && window.isSecureContext) {
-            var swCode = "self.addEventListener('install', function(){ self.skipWaiting(); }); self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });";
-            var swBlob = new Blob([swCode], { type: "application/javascript" });
-            var swUrl = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swUrl).catch(function () {});
+           
+          navigator.serviceWorker.register('./firebase-messaging-sw.js').catch(function (error) {
+  console.error("Erro ao registrar Service Worker:", error);
+});  
           }
         } catch (e) {}
       }
@@ -1742,20 +1797,23 @@
       };
 
       function ensureAudioUnlocked() {
-        try {
-          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContextClass) return null;
-          if (!state.audioCtx) {
-            state.audioCtx = new AudioContextClass();
-          }
-          if (state.audioCtx.state === "suspended") {
-            state.audioCtx.resume().catch(function () {});
-          }
-          return state.audioCtx;
-        } catch (e) {
-          return null;
-        }
-      }
+  try {
+    var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!state.audioCtx) {
+      state.audioCtx = new AudioContextClass();
+    }
+
+    if (state.audioCtx.state === "suspended") {
+      state.audioCtx.resume().catch(function () {});
+    }
+
+    return state.audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
 
       function renderSoundButtons() {
         var hBtn = document.getElementById("headerSoundBtn");
@@ -2776,7 +2834,9 @@
         }
 
         var cleanUrl = String(cfg.databaseURL).trim().replace(/\/+$/, "");
-        var restUrl = cleanUrl + "/mps_buscas_entregas/orders.json" + (cfg.apiKey ? ("?auth=" + encodeURIComponent(cfg.apiKey)) : "");
+        // A Web API Key identifica o projeto, mas NÃO é um token de autenticação RTDB.
+        // A leitura REST usa as regras de segurança configuradas no Realtime Database.
+        var restUrl = cleanUrl + "/mps_buscas_entregas/orders.json";
 
         function pollRest() {
           fetch(restUrl)
@@ -2800,6 +2860,38 @@
         state.firebasePollTimer = setInterval(pollRest, 8000);
       }
 
+      window.showMPSNotificationToast = function (message) {
+        showToast(message);
+      };
+
+      window.enableMPSNotifications = async function () {
+        var btn = document.getElementById("adminNotifyBtn");
+        if (btn) btn.disabled = true;
+        try {
+          if (!window.MPSFirebaseSDK || typeof window.MPSFirebaseSDK.enableNotifications !== "function") {
+            throw new Error("Módulo de notificações ainda não está disponível.");
+          }
+          await window.MPSFirebaseSDK.enableNotifications();
+          if (btn) btn.textContent = "Notificações ativadas";
+          showToast("Permissão concedida e aparelho registrado no Firebase. Falta configurar o envio automático no servidor.");
+        } catch (error) {
+          showToast(error && error.message ? error.message : "Não foi possível ativar as notificações.");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      };
+
+      window.testMPSNotification = async function () {
+        try {
+          if (!window.MPSFirebaseSDK || typeof window.MPSFirebaseSDK.testNotification !== "function") {
+            throw new Error("Módulo de notificações ainda não está disponível.");
+          }
+          await window.MPSFirebaseSDK.testNotification();
+        } catch (error) {
+          showToast(error && error.message ? error.message : "Falha no teste de notificação.");
+        }
+      };
+
       window.saveAndConnectFirebase = function () {
         var url = (document.getElementById("fbDatabaseUrl").value || "").trim().replace(/\/+$/, "");
         var key = (document.getElementById("fbApiKey").value || "").trim();
@@ -2809,10 +2901,10 @@
         }
         state.firebaseConfig = { databaseURL: url, apiKey: key };
         saveFirebaseConfigStorage(state.firebaseConfig);
-        state.firebaseConnected = true;
+        state.firebaseConnected = false;
         updateFirebaseBadge();
         startFirebaseSync();
-        showToast("Firebase Realtime Database conectado!");
+        showToast("Configuração salva. Testando conexão com o Firebase...");
       };
 
       window.disconnectFirebase = function () {
@@ -2982,5 +3074,6 @@
       });
     })();
   </script>
+
 </body>
 </html>
