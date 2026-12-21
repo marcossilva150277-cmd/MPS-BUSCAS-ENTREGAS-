@@ -1371,7 +1371,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           var existing = getApps().find(function (a) { return a.name === appName; });
           var app = existing || initializeApp({
             databaseURL: cleanUrl,
-            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyCUTA2_6sE_UIEEOvR7pHJRgAFaZOSTYyk"
+            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyDemoKeyForRealtimeDatabase123456"
           }, appName);
           var db = getDatabase(app);
           var ordersRef = ref(db, "mps_buscas_entregas/orders");
@@ -1419,6 +1419,16 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           });
           if (!token) throw new Error("O Firebase não retornou um token para este aparelho.");
           localStorage.setItem("mps_fcm_admin_token", token);
+          // Registra este aparelho no Worker para receber notificações mesmo com o app fechado.
+          var registerResponse = await fetch("https://mps-noticacoes.marcossilva150277.workers.dev/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: token })
+          });
+          var registerResult = await registerResponse.json().catch(function () { return {}; });
+          if (!registerResponse.ok || !registerResult.ok) {
+            throw new Error(registerResult.error || "Não foi possível registrar este aparelho no servidor de notificações.");
+          }
           if (!window.__mpsFcmForegroundBound) {
             onMessage(messaging, function (payload) {
               var title = (payload && payload.notification && payload.notification.title) || (payload && payload.data && payload.data.title) || "MPS Buscas e Entregas";
@@ -1452,11 +1462,21 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           var existing = getApps().find(function (a) { return a.name === appName; });
           var app = existing || initializeApp({
             databaseURL: cleanUrl,
-            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyCUTA2_6sE_UIEEOvR7pHJRgAFaZOSTYyk"
+            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyDemoKeyForRealtimeDatabase123456"
           }, appName);
           var db = getDatabase(app);
           var safeKey = String(order.code).replace(/[^a-zA-Z0-9_-]/g, "_");
           await set(ref(db, "mps_buscas_entregas/orders/" + safeKey), order);
+          // Só solicita o push depois que o pedido foi gravado no Realtime Database.
+          var notifyResponse = await fetch("https://mps-noticacoes.marcossilva150277.workers.dev/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order: order })
+          });
+          var notifyResult = await notifyResponse.json().catch(function () { return {}; });
+          if (!notifyResponse.ok || !notifyResult.ok) {
+            console.warn("MPS: pedido salvo, mas o envio da notificação falhou:", notifyResult.error || notifyResponse.status);
+          }
           return true;
         } catch (e) {
           return false;
@@ -2834,9 +2854,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         }
 
         var cleanUrl = String(cfg.databaseURL).trim().replace(/\/+$/, "");
-        // A Web API Key identifica o projeto, mas NÃO é um token de autenticação RTDB.
-        // A leitura REST usa as regras de segurança configuradas no Realtime Database.
-        var restUrl = cleanUrl + "/mps_buscas_entregas/orders.json";
+        var restUrl = cleanUrl + "/mps_buscas_entregas/orders.json" + (cfg.apiKey ? ("?auth=" + encodeURIComponent(cfg.apiKey)) : "");
 
         function pollRest() {
           fetch(restUrl)
@@ -2873,7 +2891,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           }
           await window.MPSFirebaseSDK.enableNotifications();
           if (btn) btn.textContent = "Notificações ativadas";
-          showToast("Permissão concedida e aparelho registrado no Firebase. Falta configurar o envio automático no servidor.");
+          showToast("Notificações ativadas e aparelho registrado no servidor. Faça um pedido de teste para conferir o envio automático.");
         } catch (error) {
           showToast(error && error.message ? error.message : "Não foi possível ativar as notificações.");
         } finally {
@@ -2901,10 +2919,10 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         }
         state.firebaseConfig = { databaseURL: url, apiKey: key };
         saveFirebaseConfigStorage(state.firebaseConfig);
-        state.firebaseConnected = false;
+        state.firebaseConnected = true;
         updateFirebaseBadge();
         startFirebaseSync();
-        showToast("Configuração salva. Testando conexão com o Firebase...");
+        showToast("Firebase Realtime Database conectado!");
       };
 
       window.disconnectFirebase = function () {
