@@ -797,6 +797,11 @@
       color: var(--ok);
     }
   </style>
+<style>
+.address-suggestions{margin-top:5px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;box-shadow:0 8px 22px rgba(15,23,42,.12);overflow:hidden;z-index:1000;position:relative;}
+.address-suggestions button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid #e2e8f0;background:#fff;color:#0f172a;font-size:14px;line-height:1.35;}
+.address-suggestions button:last-child{border-bottom:0}.address-suggestions button:active{background:#eff6ff}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -895,7 +900,12 @@
                   📍 GPS Ponto A
                 </button>
               </div>
-              <input type="text" id="originInput" value="Centro Piracaia" onchange="calculateRouteAndQuote(true)" />
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <input type="text" id="originInput" value="Centro Piracaia" placeholder="Rua, número ou bairro de coleta" autocomplete="off" oninput="addressInputChanged('A')" style="flex:1;min-width:0;" />
+                <button type="button" class="btn btn-royal btn-sm" onclick="searchAddressNow('A')" aria-label="Buscar endereço de origem" title="Buscar rua ou bairro">🔎</button>
+              </div>
+              <div id="originSuggestions" class="address-suggestions" style="display:none;"></div>
+              <small id="originAddressHint" style="display:block;margin-top:5px;color:#64748b;">Digite a rua ou bairro e escolha uma sugestão.</small>
             </div>
 
             <div class="form-group">
@@ -910,7 +920,12 @@
                   📍 GPS Ponto B
                 </button>
               </div>
-              <input type="text" id="destInput" value="Bom Jesus dos Perdões" onchange="calculateRouteAndQuote(true)" />
+              <div style="display:flex;gap:6px;align-items:stretch;">
+                <input type="text" id="destInput" value="Bom Jesus dos Perdões" placeholder="Rua, número ou bairro de entrega" autocomplete="off" oninput="addressInputChanged('B')" style="flex:1;min-width:0;" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="searchAddressNow('B')" aria-label="Buscar endereço de destino" title="Buscar rua ou bairro">🔎</button>
+              </div>
+              <div id="destSuggestions" class="address-suggestions" style="display:none;"></div>
+              <small id="destAddressHint" style="display:block;margin-top:5px;color:#64748b;">Digite a rua ou bairro e escolha uma sugestão.</small>
             </div>
 
             <div class="form-group">
@@ -1733,6 +1748,8 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         destName: "Bom Jesus dos Perdões",
         coordA: { lat: -23.0544, lng: -46.3578 },
         coordB: { lat: -23.1336, lng: -46.4628 },
+        addressAValid: true,
+        addressBValid: true,
         routeCoords: null,
         distanceKm: 18.0,
         tariffs: loadTariffs(),
@@ -2032,7 +2049,9 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           if (LOCATIONS[val]) {
             state.originName = val;
             state.coordA = { lat: LOCATIONS[val].lat, lng: LOCATIONS[val].lng };
+            state.addressAValid = true;
             document.getElementById("originInput").value = val;
+            setAddressHint("A", "Localidade selecionada.", true);
             window.calculateRouteAndQuote(true);
           }
         } else {
@@ -2040,7 +2059,9 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           if (LOCATIONS[dval]) {
             state.destName = dval;
             state.coordB = { lat: LOCATIONS[dval].lat, lng: LOCATIONS[dval].lng };
+            state.addressBValid = true;
             document.getElementById("destInput").value = dval;
+            setAddressHint("B", "Localidade selecionada.", true);
             window.calculateRouteAndQuote(true);
           }
         }
@@ -2060,10 +2081,12 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
             var label = "GPS (" + lat.toFixed(4) + ", " + lng.toFixed(4) + ")";
             if (target === "A") {
               state.coordA = { lat: lat, lng: lng };
+              state.addressAValid = true;
               state.originName = label;
               document.getElementById("originInput").value = label;
             } else {
               state.coordB = { lat: lat, lng: lng };
+              state.addressBValid = true;
               state.destName = label;
               document.getElementById("destInput").value = label;
             }
@@ -2184,24 +2207,97 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           });
       }
 
+      var addressSearchTimers = { A: null, B: null };
+      var addressSearchSequence = { A: 0, B: 0 };
+      function setAddressHint(point, message, valid) {
+        var el = document.getElementById(point === "A" ? "originAddressHint" : "destAddressHint");
+        if (el) { el.textContent = message; el.style.color = valid ? "#15803d" : "#b45309"; }
+      }
+      function addressInputChanged(point) {
+        var isA = point === "A";
+        if (isA) state.addressAValid = false; else state.addressBValid = false;
+        var box = document.getElementById(isA ? "originSuggestions" : "destSuggestions");
+        if (box) { box.style.display = "none"; box.textContent = ""; }
+        setAddressHint(point, "Endereço ainda não confirmado. Escolha uma sugestão da busca.", false);
+        clearTimeout(addressSearchTimers[point]);
+        var input = document.getElementById(isA ? "originInput" : "destInput");
+        if ((input.value || "").trim().length >= 3) {
+          addressSearchTimers[point] = setTimeout(function () { searchAddressNow(point); }, 650);
+        }
+      }
+      function formatPhotonAddress(p) {
+        var parts = [];
+        var street = [p.street, p.housenumber].filter(Boolean).join(", ");
+        if (p.name && p.name !== p.street) parts.push(p.name);
+        if (street && !parts.includes(street)) parts.push(street);
+        if (p.district && !parts.includes(p.district)) parts.push(p.district);
+        var city = p.city || p.town || p.village || p.county;
+        if (city && !parts.includes(city)) parts.push(city);
+        if (p.state && !parts.includes(p.state)) parts.push(p.state);
+        return parts.join(" - ") || "Endereço no mapa";
+      }
+      window.searchAddressNow = async function (point) {
+        point = point === "B" ? "B" : "A";
+        var isA = point === "A";
+        var input = document.getElementById(isA ? "originInput" : "destInput");
+        var box = document.getElementById(isA ? "originSuggestions" : "destSuggestions");
+        var query = (input.value || "").trim();
+        if (query.length < 3) { showToast("Digite pelo menos 3 letras do endereço."); return; }
+        var seq = ++addressSearchSequence[point];
+        box.style.display = "block"; box.textContent = "Buscando ruas e bairros...";
+        try {
+          var url = "https://photon.komoot.io/api/?limit=7&lang=pt&lat=-23.0544&lon=-46.3578&q=" + encodeURIComponent(query + (query.toLowerCase().includes("piracaia") ? "" : ", Piracaia, São Paulo, Brasil"));
+          var response = await fetch(url, { headers: { "Accept": "application/json" } });
+          if (!response.ok) throw new Error("Busca indisponível");
+          var data = await response.json();
+          if (seq !== addressSearchSequence[point]) return;
+          var features = (data.features || []).filter(function (f) { return f.geometry && f.geometry.coordinates && f.geometry.coordinates.length >= 2; });
+          box.textContent = "";
+          if (!features.length) { box.textContent = "Nenhum endereço encontrado. Tente outro nome ou use o GPS."; return; }
+          features.forEach(function (feature) {
+            var coords = feature.geometry.coordinates;
+            var label = formatPhotonAddress(feature.properties || {});
+            var button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.addEventListener("click", function () {
+              var lat = Number(coords[1]), lng = Number(coords[0]);
+              if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+              if (isA) {
+                state.coordA = { lat: lat, lng: lng }; state.addressAValid = true;
+                state.originName = label; input.value = label;
+              } else {
+                state.coordB = { lat: lat, lng: lng }; state.addressBValid = true;
+                state.destName = label; input.value = label;
+              }
+              box.style.display = "none"; box.textContent = "";
+              setAddressHint(point, "Endereço selecionado e coordenadas confirmadas.", true);
+              if (state.addressAValid && state.addressBValid) window.calculateRouteAndQuote(true);
+              else showToast("Endereço confirmado. Agora confirme o outro ponto.");
+            });
+            box.appendChild(button);
+          });
+        } catch (err) {
+          if (seq !== addressSearchSequence[point]) return;
+          box.textContent = "Não foi possível buscar agora. Tente novamente ou use o GPS.";
+        }
+      };
+      window.addressInputChanged = addressInputChanged;
+
       window.calculateRouteAndQuote = function (showFeedback) {
         try {
-          var oText = (document.getElementById("originInput").value || "").trim() || "Centro Piracaia";
-          var dText = (document.getElementById("destInput").value || "").trim() || "Bom Jesus dos Perdões";
+          var oText = (document.getElementById("originInput").value || "").trim();
+          var dText = (document.getElementById("destInput").value || "").trim();
+          if (!oText || !dText || !state.addressAValid || !state.addressBValid) {
+            showToast("Escolha um endereço nas sugestões ou use o GPS nos dois pontos antes de calcular.");
+            return;
+          }
           state.originName = oText;
           state.destName = dText;
-
-          if (LOCATIONS[oText]) {
-            state.coordA = { lat: LOCATIONS[oText].lat, lng: LOCATIONS[oText].lng };
-          } else {
-            state.coordA = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
-          }
-
-          if (LOCATIONS[dText]) {
-            state.coordB = { lat: LOCATIONS[dText].lat, lng: LOCATIONS[dText].lng };
-          } else {
-            state.coordB = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
-          }
+          if (LOCATIONS[oText]) state.coordA = { lat: LOCATIONS[oText].lat, lng: LOCATIONS[oText].lng };
+          if (LOCATIONS[dText]) state.coordB = { lat: LOCATIONS[dText].lat, lng: LOCATIONS[dText].lng };
+          state.coordA = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
+          state.coordB = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
 
           state.distanceKm = haversineKm(state.coordA, state.coordB);
           state.routeCoords = buildFallbackRoutePoints(state.coordA, state.coordB);
@@ -2326,11 +2422,13 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
             var lng = Number(e.latlng.lng.toFixed(6));
             if (state.tapMode === "A") {
               state.coordA = { lat: lat, lng: lng };
+              state.addressAValid = true;
               state.originName = "Ponto A (" + lat.toFixed(4) + ", " + lng.toFixed(4) + ")";
               document.getElementById("originInput").value = state.originName;
               showToast("Ponto A posicionado no mapa.");
             } else {
               state.coordB = { lat: lat, lng: lng };
+              state.addressBValid = true;
               state.destName = "Ponto B (" + lat.toFixed(4) + ", " + lng.toFixed(4) + ")";
               document.getElementById("destInput").value = state.destName;
               showToast("Ponto B posicionado no mapa.");
