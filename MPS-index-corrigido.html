@@ -1,0 +1,3099 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B1F3A" />
+  <title>MPS Buscas &amp; Entregas — Piracaia, SP e Região</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    /* Identidade visual MPS Buscas & Entregas: Azul-marinho/royal (#0B1F3A / #133B7A) + Laranja fluorescente (#FF5E00) */
+    :root {
+      --navy: #0B1F3A;
+      --royal: #133B7A;
+      --royal-soft: #EBF1FA;
+      --orange: #FF5E00;
+      --orange-hover: #E15300;
+      --orange-soft: #FFF1E8;
+      --bg: #F2F5FA;
+      --card: #FFFFFF;
+      --ink: #0E1D34;
+      --muted: #52647D;
+      --line: #D9E2F0;
+      --ok: #0E7A45;
+      --ok-soft: #E5F6ED;
+      --radius: 16px;
+      --shadow: 0 10px 28px rgba(11, 31, 58, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100vh;
+      padding-bottom: 110px;
+    }
+
+    /* Folga inferior obrigatória de 110px */
+    .app-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 14px 110px 14px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--royal) 100%);
+      color: #FFFFFF;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--orange);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 6px 16px rgba(255, 94, 0, 0.42);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #C9DAF2;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sound-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sound-btn.active {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(255, 94, 0, 0.38);
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+      background: rgba(6, 17, 33, 0.45);
+      padding: 5px;
+      border-radius: 14px;
+    }
+
+    .nav-tab {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #C9DAF2;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .nav-tab.active {
+      background: var(--orange);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(255, 94, 0, 0.35);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 880px) {
+      .grid-2 {
+        grid-template-columns: 1.08fr 0.92fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Abas Pedir Moto e Pedir Carro com ícones SVG */
+    .vehicle-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .vehicle-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 12px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: #F8FAFE;
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .vehicle-tab.active {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      color: var(--navy);
+      box-shadow: 0 6px 16px rgba(255, 94, 0, 0.16);
+    }
+
+    .vehicle-tab svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .form-row-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--royal);
+      box-shadow: 0 0 0 3px rgba(19, 59, 122, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(255, 94, 0, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-hover);
+    }
+
+    .btn-royal {
+      background: var(--royal);
+      color: #FFFFFF;
+    }
+
+    .btn-royal:hover {
+      background: var(--navy);
+    }
+
+    .btn-success {
+      background: var(--ok);
+      color: #FFFFFF;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1.5px solid var(--line);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--royal);
+      background: var(--royal-soft);
+    }
+
+    .btn-sm {
+      padding: 8px 11px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .quote-box {
+      background: linear-gradient(180deg, #F8FAFE 0%, #EFF4FB 100%);
+      border: 1.5px solid #C9D8EE;
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 12px;
+      margin-bottom: 14px;
+    }
+
+    .quote-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .quote-stat {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .quote-stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .quote-stat-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .quote-stat-val.highlight {
+      color: var(--orange);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .compare-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .compare-card.active {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .compare-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .compare-price {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--orange);
+      margin-top: 3px;
+    }
+
+    .compare-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .selected-quote-banner {
+      background: #FFFFFF;
+      border: 1.5px solid var(--orange);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .breakdown-box {
+      background: #F4F8FD;
+      border-left: 3.5px solid var(--royal);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--navy);
+    }
+
+    .breakdown-title {
+      font-weight: 800;
+      color: var(--royal);
+      margin-bottom: 2px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+
+    /* Bloco Pix Cola e Cola automático */
+    .pix-cola-box {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1.5px solid rgba(255, 154, 92, 0.45);
+    }
+
+    .pix-cola-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+
+    .pix-key {
+      font-weight: 800;
+      color: #FF9A5C;
+    }
+
+    .pix-cola-textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(6, 17, 33, 0.65);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.45;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    .pix-cola-textarea:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 2px rgba(255, 94, 0, 0.28);
+    }
+
+    .fallback-wa-box {
+      background: var(--orange-soft);
+      border: 1.5px solid rgba(255, 94, 0, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .fallback-wa-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+
+    .fallback-wa-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .track-share-box {
+      background: #F4F8FD;
+      border: 1.5px solid var(--royal);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .track-share-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .track-link-field {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #B7CAE6;
+      background: #FFFFFF;
+      color: var(--royal);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .map-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .leaflet-container-box {
+      width: 100%;
+      height: 365px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid var(--line);
+      background: #DCE6F2;
+      z-index: 1;
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tap-pill-group {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tap-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: #FFFFFF;
+      color: var(--navy);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tap-pill.active {
+      background: var(--royal);
+      color: #FFFFFF;
+      border-color: var(--royal);
+    }
+
+    .finance-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .finance-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .finance-box {
+      background: #F8FAFE;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .finance-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .finance-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 3px;
+    }
+
+    .finance-val.orange {
+      color: var(--orange);
+    }
+
+    .fleet-summary-line {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .order-item {
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #FFFFFF;
+    }
+
+    .order-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .order-code {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--navy);
+    }
+
+    .order-price {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--orange);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .badge-navy {
+      background: var(--royal-soft);
+      color: var(--royal);
+    }
+
+    .badge-orange {
+      background: var(--orange-soft);
+      color: var(--orange);
+    }
+
+    .badge-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .order-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #E4EBF5;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 25%;
+      background: linear-gradient(90deg, var(--royal) 0%, var(--orange) 100%);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(11, 31, 58, 0.28);
+      border-left: 4px solid var(--orange);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 9999;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--royal-soft);
+      color: var(--royal);
+    }
+
+    .status-pill.live {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabeçalho principal -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand-group">
+          <div class="brand-badge">MPS</div>
+          <div>
+            <div class="brand-title">MPS Buscas &amp; Entregas</div>
+            <div class="brand-sub">Piracaia, SP • Atibaia, Bragança Paulista, Joanópolis, Nazaré Paulista, Bom Jesus dos Perdões</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="headerSoundBtn" class="sound-btn" onclick="toggleSound()">
+            <span id="headerSoundIcon">🔇</span>
+            <span id="headerSoundText">Ativar Som</span>
+          </button>
+          <a id="headerWaFallbackLink" class="btn btn-sm btn-primary" href="https://wa.me/5511943203970" target="_blank" rel="noopener noreferrer">
+            WhatsApp (11 94320-3970)
+          </a>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Modos do aplicativo">
+        <button type="button" id="navCliente" class="nav-tab active" onclick="switchView('cliente')">
+          Cliente
+        </button>
+        <button type="button" id="navAdmin" class="nav-tab" onclick="switchView('admin')">
+          Painel Admin
+        </button>
+        <button type="button" id="navTrack" class="nav-tab" onclick="switchView('track')">
+          Rastreamento ao Vivo
+        </button>
+      </nav>
+    </header>
+
+    <!-- MODO 1: CLIENTE -->
+    <section id="viewCliente">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>Solicitar Busca ou Entrega</span>
+              <span class="badge badge-orange" id="activeVehicleBadge">MOTO</span>
+            </div>
+            <div class="card-subtitle">
+              Alternar entre <strong>Pedir Moto</strong> e <strong>Pedir Carro</strong> recalcula o valor e atualiza automaticamente o <strong>Pix Cola e Cola</strong>.
+            </div>
+
+            <!-- Abas Pedir Moto e Pedir Carro com ícones SVG -->
+            <div class="vehicle-tabs" role="tablist" aria-label="Selecionar Moto ou Carro">
+              <button type="button" id="tabMoto" class="vehicle-tab active" onclick="selectVehicle('MOTO')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5.5" cy="17" r="3" />
+                  <circle cx="18.5" cy="17" r="3" />
+                  <path d="M8.5 17h4l2.5-5h-4l-2.5 5z" />
+                  <path d="M13 8h3l2.5 6" />
+                  <path d="M10 8h3" />
+                </svg>
+                <span>Pedir Moto</span>
+              </button>
+
+              <button type="button" id="tabCarro" class="vehicle-tab" onclick="selectVehicle('CARRO')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11" />
+                  <rect x="3" y="11" width="18" height="6" rx="2" />
+                  <circle cx="7" cy="17" r="2" />
+                  <circle cx="17" cy="17" r="2" />
+                </svg>
+                <span>Pedir Carro</span>
+              </button>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="clientName">Seu Nome</label>
+                <input type="text" id="clientName" placeholder="Ex.: Ana Paula" oninput="refreshPixColaBox()" />
+              </div>
+              <div class="form-group">
+                <label for="clientPhone">Seu WhatsApp / Telefone</label>
+                <input type="tel" id="clientPhone" placeholder="Ex.: 11 98888-7777" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="originSelect">Atalho de Origem (Ponto A)</label>
+              <select id="originSelect" onchange="applyPresetLocation('origin')"></select>
+            </div>
+
+            <div class="form-group">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+                <label for="originInput" style="margin-bottom:0;">Endereço / Referência de Origem (Ponto A)</label>
+                <button type="button" class="btn btn-royal btn-sm" onclick="useGpsForPoint('A')">
+                  📍 GPS Ponto A
+                </button>
+              </div>
+              <input type="text" id="originInput" value="Centro Piracaia" onchange="calculateRouteAndQuote(true)" />
+            </div>
+
+            <div class="form-group">
+              <label for="destSelect">Atalho de Destino (Ponto B)</label>
+              <select id="destSelect" onchange="applyPresetLocation('dest')"></select>
+            </div>
+
+            <div class="form-group">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+                <label for="destInput" style="margin-bottom:0;">Endereço / Referência de Destino (Ponto B)</label>
+                <button type="button" class="btn btn-outline btn-sm" onclick="useGpsForPoint('B')">
+                  📍 GPS Ponto B
+                </button>
+              </div>
+              <input type="text" id="destInput" value="Bom Jesus dos Perdões" onchange="calculateRouteAndQuote(true)" />
+            </div>
+
+            <div class="form-group">
+              <label for="notesInput">Observações do Pedido (opcional)</label>
+              <input type="text" id="notesInput" placeholder="Ex.: Encomenda, documento, troca ou ponto de referência" />
+            </div>
+
+            <button type="button" id="btnCalcRoute" class="btn btn-royal btn-full" onclick="calculateRouteAndQuote(true)">
+              Calcular Rota e Valor
+            </button>
+
+            <!-- Cálculo por km, comparativo Moto/Carro, Memória de Cálculo, Google Maps, Waze e Pix Cola e Cola automático -->
+            <div class="quote-box">
+              <div class="quote-grid">
+                <div class="quote-stat">
+                  <div class="quote-stat-label">Distância</div>
+                  <div class="quote-stat-val" id="quoteDistance">18,0 km</div>
+                </div>
+                <div class="quote-stat">
+                  <div class="quote-stat-label">Tempo Est.</div>
+                  <div class="quote-stat-val" id="quoteEta">32 min</div>
+                </div>
+                <div class="quote-stat">
+                  <div class="quote-stat-label">Moto / Carro</div>
+                  <div class="quote-stat-val" id="quoteBothPrices">R$ 47,60 / R$ 77,00</div>
+                </div>
+              </div>
+
+              <div class="compare-grid">
+                <div id="compareCardMoto" class="compare-card active" onclick="selectVehicle('MOTO')">
+                  <div class="compare-head">
+                    <span>MOTO</span>
+                    <span id="compareMotoMin">mín. R$ 12,00</span>
+                  </div>
+                  <div class="compare-price" id="compareMotoPrice">R$ 47,60</div>
+                  <div class="compare-sub" id="compareMotoRate">Base R$ 8,00 + R$ 2,20/km</div>
+                </div>
+
+                <div id="compareCardCarro" class="compare-card" onclick="selectVehicle('CARRO')">
+                  <div class="compare-head">
+                    <span>CARRO</span>
+                    <span id="compareCarroMin">mín. R$ 20,00</span>
+                  </div>
+                  <div class="compare-price" id="compareCarroPrice">R$ 77,00</div>
+                  <div class="compare-sub" id="compareCarroRate">Base R$ 14,00 + R$ 3,50/km</div>
+                </div>
+              </div>
+
+              <div class="selected-quote-banner">
+                <div style="flex:1 1 240px;">
+                  <div class="quote-stat-label">Valor Estimado (<span id="quoteSelectedVehicle">MOTO</span>)</div>
+                  <div class="quote-stat-val highlight" style="font-size:21px;" id="quoteSelectedPrice">R$ 47,60</div>
+                  <div class="breakdown-box">
+                    <div class="breakdown-title">Memória de Cálculo</div>
+                    <div id="quoteBreakdown">
+                      Base R$ 8,00 + 18,0 km × R$ 2,20/km = R$ 47,60 • Mínimo R$ 12,00 (não acionado)
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="openExternalMaps()">
+                    Google Maps
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="openExternalWaze()">
+                    Waze
+                  </button>
+                </div>
+              </div>
+
+              <!-- Pix Cola e Cola automático com chave, veículo, distância e valor calculado -->
+              <div class="pix-cola-box">
+                <div class="pix-cola-header">
+                  <div>
+                    Pix Cola e Cola • Chave: <span class="pix-key">11 94320-3970</span>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="copyPixColaSummary()">
+                      Copiar Pix Cola e Cola
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="copyText('11 94320-3970', 'Chave Pix 11 94320-3970 copiada!')">
+                      Só Chave Pix
+                    </button>
+                    <a class="btn btn-royal btn-sm" href="tel:+5511943203970">
+                      Ligar 11 94320-3970
+                    </a>
+                  </div>
+                </div>
+                <textarea id="pixColaField" class="pix-cola-textarea" readonly aria-label="Pix Cola e Cola automático"></textarea>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-full" onclick="submitOrder()">
+              Confirmar Pedido e Gerar Link de Rastreio
+            </button>
+
+            <!-- Contingência WhatsApp sempre visível -->
+            <div class="fallback-wa-box">
+              <div class="fallback-wa-title">Enviar pelo WhatsApp (Contingência — 11 94320-3970)</div>
+              <div class="fallback-wa-desc">
+                Envio direto com dados do pedido, Pix Cola e Cola, cálculo e link de rastreamento caso o aplicativo ou a internet falhem:
+              </div>
+              <div class="btn-row" style="margin-top:0;">
+                <a id="alwaysWaFallbackBtn" class="btn btn-success btn-sm" href="https://wa.me/5511943203970" target="_blank" rel="noopener noreferrer">
+                  Enviar pelo WhatsApp (Contingência)
+                </a>
+                <button type="button" class="btn btn-outline btn-sm" onclick="copyWhatsAppOrderSummary()">
+                  Copiar Resumo e Link
+                </button>
+              </div>
+            </div>
+
+            <!-- Confirmação do pedido com link compartilhável (#track=...) -->
+            <div id="clientOrderConfirmation" class="quote-box hidden" style="margin-top:14px;margin-bottom:0;">
+              <div style="font-weight:800;color:var(--navy);margin-bottom:4px;" id="confOrderTitle">
+                Pedido registrado!
+              </div>
+              <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;" id="confOrderDetails"></div>
+
+              <div class="track-share-box">
+                <div class="track-share-title">
+                  <span>Link Compartilhável de Rastreamento (#track=...)</span>
+                  <span class="badge badge-navy" id="confTrackCodeBadge">#MPS-000</span>
+                </div>
+                <input type="text" id="confTrackLinkInput" class="track-link-field" readonly />
+                <div class="btn-row" style="margin-top:0;">
+                  <button type="button" class="btn btn-royal btn-sm" onclick="copyText(document.getElementById('confTrackLinkInput').value, 'Link de rastreio do cliente copiado!')">
+                    Copiar Link de Rastreio
+                  </button>
+                  <a id="confSendTrackWaBtn" class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer">
+                    Enviar Link de Rastreio ao Cliente
+                  </a>
+                  <a id="clientOrderTrackLink" class="btn btn-outline btn-sm">
+                    Abrir Rastreio
+                  </a>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <a id="clientOrderWaLink" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">
+                  Enviar Pedido no WhatsApp (11 94320-3970)
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mapa Leaflet: Satélite (Esri World Imagery) e Ruas (OpenStreetMap) -->
+        <div>
+          <div class="card">
+            <div class="map-card-header">
+              <div>
+                <div class="card-title" style="margin-bottom:2px;">Mapa Satélite &amp; Ruas — Piracaia/SP</div>
+                <div class="card-subtitle" style="margin-bottom:0;">
+                  Toque no mapa para posicionar Ponto A ou Ponto B.
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="btnLayerSatCliente" class="btn btn-royal btn-sm" onclick="setMapLayerMode('satellite')">
+                  Satélite
+                </button>
+                <button type="button" id="btnLayerStreetCliente" class="btn btn-outline btn-sm" onclick="setMapLayerMode('street')">
+                  Ruas (OSM)
+                </button>
+              </div>
+            </div>
+
+            <div id="mapCliente" class="leaflet-container-box"></div>
+
+            <div class="map-legend">
+              <div class="tap-pill-group">
+                <span>Toque define:</span>
+                <button type="button" id="tapModeA" class="tap-pill active" onclick="setTapMode('A')">Ponto A</button>
+                <button type="button" id="tapModeB" class="tap-pill" onclick="setTapMode('B')">Ponto B</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="centerRegionPiracaia()">
+                Centralizar Piracaia
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODO 2: PAINEL ADMIN (PIN padrão: 1234) -->
+    <section id="viewAdmin" class="hidden">
+      <div id="adminLockCard" class="card" style="max-width:460px;margin:0 auto 16px auto;">
+        <div class="card-title">Acesso Restrito — Painel Admin</div>
+        <div class="card-subtitle">Digite o PIN de administrador (padrão inicial: 1234).</div>
+        <div class="form-group">
+          <label for="adminPinInput">PIN de Acesso</label>
+          <input type="password" id="adminPinInput" placeholder="Digite o PIN (1234)" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+        </div>
+        <button type="button" class="btn btn-primary btn-full" onclick="unlockAdmin()">
+          Desbloquear Painel Admin
+        </button>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>Resumo Financeiro e Operacional</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="adminSoundBtn" class="btn btn-royal btn-sm" onclick="toggleSound()">
+                <span id="adminSoundLabel">Som: Ativar</span>
+              </button>
+              <button type="button" id="adminNotifyBtn" class="btn btn-royal btn-sm" onclick="enableMPSNotifications()">
+                Ativar notificações
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="testMPSNotification()">
+                Testar notificação
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="testAlertSound()">
+                Testar Som
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="lockAdmin()">
+                Sair
+              </button>
+            </div>
+          </div>
+          <div class="card-subtitle">Faturamento, pedidos ativos/concluídos e distribuição entre Moto e Carro.</div>
+
+          <div class="finance-grid">
+            <div class="finance-box">
+              <div class="finance-label">Receita Total</div>
+              <div class="finance-val orange" id="finTotalRevenue">R$ 0,00</div>
+            </div>
+            <div class="finance-box">
+              <div class="finance-label">Pedidos Ativos</div>
+              <div class="finance-val" id="finActiveCount">0</div>
+            </div>
+            <div class="finance-box">
+              <div class="finance-label">Concluídos</div>
+              <div class="finance-val" id="finDoneCount">0</div>
+            </div>
+            <div class="finance-box">
+              <div class="finance-label">Total de Pedidos</div>
+              <div class="finance-val" id="finTotalCount">0</div>
+            </div>
+          </div>
+
+          <div class="fleet-summary-line">
+            <span id="finFleetMix">Moto: 0 pedidos • Carro: 0 pedidos</span>
+            <span>Pix oficial: <strong>11 94320-3970</strong></span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="card">
+              <div class="card-title">Tarifas por Quilometragem (MOTO / CARRO)</div>
+              <div class="card-subtitle">Base, valor por km e tarifa mínima sincronizados com a calculadora.</div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="tarMotoBase">Moto Base (R$)</label>
+                  <input type="number" step="0.10" min="0" id="tarMotoBase" />
+                </div>
+                <div class="form-group">
+                  <label for="tarMotoKm">Moto por km (R$)</label>
+                  <input type="number" step="0.10" min="0" id="tarMotoKm" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="tarMotoMin">Moto Mínimo (R$)</label>
+                <input type="number" step="0.10" min="0" id="tarMotoMin" />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="tarCarroBase">Carro Base (R$)</label>
+                  <input type="number" step="0.10" min="0" id="tarCarroBase" />
+                </div>
+                <div class="form-group">
+                  <label for="tarCarroKm">Carro por km (R$)</label>
+                  <input type="number" step="0.10" min="0" id="tarCarroKm" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="tarCarroMin">Carro Mínimo (R$)</label>
+                <input type="number" step="0.10" min="0" id="tarCarroMin" />
+              </div>
+
+              <button type="button" class="btn btn-primary btn-full" onclick="saveTariffs()">
+                Salvar e Sincronizar Tarifas
+              </button>
+
+              <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;" />
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="newAdminPin">Alterar PIN do Admin</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="password" id="newAdminPin" placeholder="Novo PIN (mín. 4 dígitos)" />
+                  <button type="button" class="btn btn-royal btn-sm" onclick="changeAdminPin()">Salvar PIN</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>Sincronização em Tempo Real (Firebase)</span>
+                <span id="fbStatusBadge" class="status-pill">LocalStorage</span>
+              </div>
+              <div class="card-subtitle">
+                Receba pedidos de outros aparelhos em tempo real com alerta sonoro quando o app estiver aberto.
+              </div>
+
+              <div class="form-group">
+                <label for="fbDatabaseUrl">Firebase Database URL</label>
+                <input type="text" id="fbDatabaseUrl" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" />
+              </div>
+
+              <div class="form-group">
+                <label for="fbApiKey">Firebase API Key (opcional)</label>
+                <input type="text" id="fbApiKey" placeholder="AIzaSy..." />
+              </div>
+
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn btn-royal btn-sm" onclick="saveAndConnectFirebase()">
+                  Salvar e Conectar Firebase
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="disconnectFirebase()">
+                  Usar Só Local
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="card-title">
+                <span>Gestão de Pedidos &amp; Links de Rastreio</span>
+                <span class="badge badge-navy" id="adminOrdersBadge">0 pedidos</span>
+              </div>
+              <div class="card-subtitle">Atualize o status, avance a posição no mapa e envie o link (#track=...) ao cliente.</div>
+              <div id="adminOrdersList"></div>
+            </div>
+
+            <div class="card">
+              <div class="map-card-header">
+                <div class="card-title" style="margin-bottom:0;">Mapa Operacional</div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="btnLayerSatAdmin" class="btn btn-royal btn-sm" onclick="setMapLayerMode('satellite')">
+                    Satélite
+                  </button>
+                  <button type="button" id="btnLayerStreetAdmin" class="btn btn-outline btn-sm" onclick="setMapLayerMode('street')">
+                    Ruas
+                  </button>
+                </div>
+              </div>
+              <div id="mapAdmin" class="leaflet-container-box" style="height:265px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODO 3: RASTREAMENTO AO VIVO (#track=...) -->
+    <section id="viewTrack" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Rastreamento ao Vivo</span>
+          <span class="badge badge-orange" id="trackVehicleBadge">MOTO</span>
+        </div>
+        <div class="card-subtitle" id="trackRouteSubtitle">
+          Pedido #MPS-LIVE • Centro Piracaia → Bom Jesus dos Perdões
+        </div>
+
+        <div class="quote-grid">
+          <div class="quote-stat">
+            <div class="quote-stat-label">Status</div>
+            <div class="quote-stat-val" id="trackStatus">Em Rota de Entrega</div>
+          </div>
+          <div class="quote-stat">
+            <div class="quote-stat-label">Distância</div>
+            <div class="quote-stat-val" id="trackKm">18,0 km</div>
+          </div>
+          <div class="quote-stat">
+            <div class="quote-stat-label">Valor</div>
+            <div class="quote-stat-val highlight" id="trackPrice">R$ 47,60</div>
+          </div>
+        </div>
+
+        <div class="breakdown-box" style="margin-bottom:10px;">
+          <div class="breakdown-title">Memória de Cálculo</div>
+          <div id="trackBreakdown">
+            Base R$ 8,00 + 18,0 km × R$ 2,20/km = R$ 47,60 • Mínimo R$ 12,00 (não acionado)
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="trackProgressBar"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+          <span id="trackOriginLabel">Origem: Centro Piracaia</span>
+          <span id="trackProgressText">25% concluído</span>
+          <span id="trackDestLabel">Destino: Bom Jesus dos Perdões</span>
+        </div>
+
+        <div class="track-share-box" style="margin-bottom:12px;">
+          <div class="track-share-title">
+            <span>Link Compartilhável deste Pedido (#track=...)</span>
+            <span class="badge badge-ok" id="trackCoordSummary">-23.0544, -46.3578 → -23.1336, -46.4628</span>
+          </div>
+          <input type="text" id="trackShareLinkInput" class="track-link-field" readonly />
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn btn-royal btn-sm" onclick="copyCurrentTrackLink()">
+              Copiar Link de Rastreio
+            </button>
+            <a id="trackSendWhatsAppBtn" class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer">
+              Enviar Link de Rastreio ao Cliente
+            </a>
+          </div>
+        </div>
+
+        <div class="map-card-header">
+          <span style="font-size:12.5px;font-weight:700;color:var(--navy);">Mapa de Acompanhamento</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btnLayerSatTrack" class="btn btn-royal btn-sm" onclick="setMapLayerMode('satellite')">
+              Satélite
+            </button>
+            <button type="button" id="btnLayerStreetTrack" class="btn btn-outline btn-sm" onclick="setMapLayerMode('street')">
+              Ruas
+            </button>
+          </div>
+        </div>
+
+        <div id="mapTrack" class="leaflet-container-box"></div>
+
+        <div class="btn-row">
+          <a class="btn btn-success btn-sm" href="https://wa.me/5511943203970" target="_blank" rel="noopener noreferrer">
+            WhatsApp MPS (11 94320-3970)
+          </a>
+          <a class="btn btn-royal btn-sm" href="tel:+5511943203970">
+            Ligar 11 94320-3970
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mensagem flutuante (Toast) -->
+  <div id="toastBox" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Leaflet.js e Firebase SDK modular -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
+    window.MPSFirebaseSDK = {
+      connect: function (cfg, onOrdersSync, onStatusChange) {
+       try {
+          if (!cfg || !cfg.databaseURL) return false;
+          var cleanUrl = String(cfg.databaseURL).trim().replace(/\/+$/, "");
+          var appName = "mps_rtdb_" + btoa(cleanUrl).replace(/[^a-zA-Z0-9]/g, "").slice(0, 14);
+          var existing = getApps().find(function (a) { return a.name === appName; });
+          var app = existing || initializeApp({
+            databaseURL: cleanUrl,
+            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyDemoKeyForRealtimeDatabase123456"
+          }, appName);
+          var db = getDatabase(app);
+          var ordersRef = ref(db, "mps_buscas_entregas/orders");
+          onValue(ordersRef, function (snapshot) {
+            var val = snapshot.val();
+            var list = [];
+            if (Array.isArray(val)) {
+              list = val.filter(Boolean);
+            } else if (val && typeof val === "object") {
+              list = Object.keys(val).map(function (k) { return val[k]; }).filter(Boolean);
+            }
+            if (typeof onStatusChange === "function") onStatusChange(true);
+            if (typeof onOrdersSync === "function") onOrdersSync(list);
+          }, function () {
+            if (typeof onStatusChange === "function") onStatusChange(false);
+          });
+          return true;
+        } catch (err) {
+          if (typeof onStatusChange === "function") onStatusChange(false);
+          return false;
+        }
+      },
+      enableNotifications: async function () {
+        try {
+          if (!(await isSupported())) throw new Error("Este navegador não oferece suporte ao Firebase Messaging.");
+          if (!("Notification" in window)) throw new Error("Este navegador não oferece notificações.");
+          var permission = await Notification.requestPermission();
+          if (permission !== "granted") throw new Error("Permissão de notificações não concedida.");
+          var fcmConfig = {
+            apiKey: "AIzaSyCUTA2_6sE_UIEEOvR7pHJRgAFaZOSTYyk",
+            authDomain: "alo-motorista-app.firebaseapp.com",
+            projectId: "alo-motorista-app",
+            storageBucket: "alo-motorista-app.firebasestorage.app",
+            messagingSenderId: "463380614232",
+            appId: "1:463380614232:web:df5c3c4f48a843c9030e2d",
+            measurementId: "G-D6ZX8LS3Q1"
+          };
+          var fcmApp = getApps().find(function (a) { return a.name === "mps_fcm_app"; }) || initializeApp(fcmConfig, "mps_fcm_app");
+          var registration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+          await navigator.serviceWorker.ready;
+          var messaging = getMessaging(fcmApp);
+          var token = await getToken(messaging, {
+            vapidKey: "BPbL30xaVBC0iLDIWX_jgsK6-chhIRi66PZO9NP1ejMNfH87kfUFXFRi_6mKQAjrKrh8JtgMkb-76wAOcrmy4Ps",
+            serviceWorkerRegistration: registration
+          });
+          if (!token) throw new Error("O Firebase não retornou um token para este aparelho.");
+          var registerResponse = await fetch("https://mps-noticacoes.marcossilva150277.workers.dev/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: token })
+          });
+          var registerResult = await registerResponse.json().catch(function () { return {}; });
+          if (!registerResponse.ok || !registerResult.ok) {
+            throw new Error(registerResult.error || "O servidor não conseguiu registrar este celular.");
+          }
+          localStorage.setItem("mps_fcm_admin_token", token);
+          if (!window.__mpsFcmForegroundBound) {
+            onMessage(messaging, function (payload) {
+              var title = (payload && payload.notification && payload.notification.title) || (payload && payload.data && payload.data.title) || "MPS Buscas e Entregas";
+              var body = (payload && payload.notification && payload.notification.body) || (payload && payload.data && payload.data.body) || "Você recebeu uma atualização.";
+              if (typeof window.showMPSNotificationToast === "function") window.showMPSNotificationToast(title + ": " + body);
+            });
+            window.__mpsFcmForegroundBound = true;
+          }
+          return { token: token, registration: registration };
+        } catch (error) {
+          throw error;
+        }
+      },
+      testNotification: async function () {
+        if (!("Notification" in window) || Notification.permission !== "granted") {
+          throw new Error("Primeiro toque em Ativar notificações e permita as notificações.");
+        }
+        var registration = await navigator.serviceWorker.ready;
+        await registration.showNotification("MPS Buscas e Entregas", {
+          body: "Teste concluído: este aparelho consegue exibir notificações.",
+          icon: "./icon.svg",
+          tag: "mps-teste-notificacao"
+        });
+        return true;
+      },
+      publishOrder: async function (cfg, order) {
+        if (!cfg || !cfg.databaseURL || !order || !order.code) return false;
+        try {
+          var cleanUrl = String(cfg.databaseURL).trim().replace(/\/+$/, "");
+          var appName = "mps_rtdb_" + btoa(cleanUrl).replace(/[^a-zA-Z0-9]/g, "").slice(0, 14);
+          var existing = getApps().find(function (a) { return a.name === appName; });
+          var app = existing || initializeApp({
+            databaseURL: cleanUrl,
+            apiKey: (cfg.apiKey && String(cfg.apiKey).trim()) || "AIzaSyDemoKeyForRealtimeDatabase123456"
+          }, appName);
+          var db = getDatabase(app);
+          var safeKey = String(order.code).replace(/[^a-zA-Z0-9_-]/g, "_");
+          await set(ref(db, "mps_buscas_entregas/orders/" + safeKey), order);
+          var notifyResponse = await fetch("https://mps-noticacoes.marcossilva150277.workers.dev/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order: order })
+          });
+          var notifyResult = await notifyResponse.json().catch(function () { return {}; });
+          if (!notifyResponse.ok || !notifyResult.ok) {
+            throw new Error(notifyResult.error || "O servidor não conseguiu enviar a notificação.");
+          }
+          return true;
+        } catch (e) {
+          console.error("MPS: falha ao publicar pedido ou enviar notificação:", e);
+          if (typeof window.showMPSNotificationToast === "function") {
+            window.showMPSNotificationToast("Pedido salvo, mas a notificação falhou: " + (e && e.message ? e.message : "verifique a conexão."));
+          }
+          return false;
+        }
+      }
+    };
+  </script>
+
+  <!-- Lógica principal da aplicação -->
+  <script>
+    (function () {
+      var MPS_PHONE_DISPLAY = "11 94320-3970";
+      var MPS_PHONE_WA = "5511943203970";
+      var DEFAULT_PIN = "1234";
+
+      var STORAGE_ORDERS = "mps_orders_v10";
+      var STORAGE_TARIFFS = "mps_tariffs_v10";
+      var STORAGE_PIN = "mps_admin_pin_v10";
+      var STORAGE_SOUND = "mps_sound_enabled_v10";
+      var STORAGE_FIREBASE = "mps_firebase_cfg_v10";
+
+      var ORDER_STATUSES = [
+        "Pendente",
+        "A Caminho da Coleta",
+        "Em Rota de Entrega",
+        "Entregue",
+        "Cancelado"
+      ];
+
+      // Cidades e localidades de Piracaia, SP e região
+      var LOCATIONS = {
+        "Centro Piracaia": { lat: -23.0544, lng: -46.3578 },
+        "Batatuba": { lat: -23.0285, lng: -46.3821 },
+        "Joanópolis": { lat: -22.9311, lng: -46.2756 },
+        "Atibaia": { lat: -23.1171, lng: -46.5567 },
+        "Nazaré Paulista": { lat: -23.1817, lng: -46.3956 },
+        "Bom Jesus dos Perdões": { lat: -23.1336, lng: -46.4628 },
+        "Bragança Paulista": { lat: -22.9527, lng: -46.5425 },
+        "Igaratá": { lat: -23.2044, lng: -46.1556 }
+      };
+      var LOCATION_KEYS = Object.keys(LOCATIONS);
+
+      function registerPwaAssets() {
+        try {
+          var manifestObj = {
+            name: "MPS Buscas & Entregas — Piracaia, SP",
+            short_name: "MPS Entregas",
+            start_url: "./",
+            display: "standalone",
+            background_color: "#0B1F3A",
+          };
+          var blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+          var mUrl = URL.createObjectURL(blob);
+          var link = document.createElement("link");
+          link.rel = "manifest";
+          link.href = mUrl;
+          document.head.appendChild(link);
+        } catch (e) {}
+
+        try {
+          if ("serviceWorker" in navigator && window.isSecureContext) {
+           
+          navigator.serviceWorker.register('./firebase-messaging-sw.js').catch(function (error) {
+  console.error("Erro ao registrar Service Worker:", error);
+});  
+          }
+        } catch (e) {}
+      }
+
+      function formatBRL(v) {
+        var n = Number(v);
+        if (!Number.isFinite(n)) n = 0;
+        return "R$ " + n.toFixed(2).replace(".", ",");
+      }
+
+      function formatKm(km) {
+        var n = Number(km);
+        if (!Number.isFinite(n) || n < 1.0) n = 1.0;
+        return n.toFixed(1).replace(".", ",") + " km";
+      }
+
+      function normalizeDistanceKm(km) {
+        var n = Number(km);
+        if (!Number.isFinite(n) || n < 1.0) return 1.0;
+        return Number(n.toFixed(1));
+      }
+
+      function estimateEtaMinutes(km, vehicle) {
+        var n = normalizeDistanceKm(km);
+        var speedKmMin = String(vehicle || "").toUpperCase() === "CARRO" ? 0.62 : 0.68;
+        return Math.max(5, Math.round(6 + n / speedKmMin));
+      }
+
+      function sanitizeCoord(c, fallback) {
+        var lat = Number(c && c.lat);
+        var lng = Number(c && c.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+          return { lat: fallback.lat, lng: fallback.lng };
+        }
+        return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function loadTariffs() {
+        try {
+          var raw = localStorage.getItem(STORAGE_TARIFFS);
+          if (raw) {
+            var p = JSON.parse(raw);
+            var mb = Number(p.motoBase);
+            var mk = Number(p.motoKm);
+            var mm = Number(p.motoMin);
+            var cb = Number(p.carroBase);
+            var ck = Number(p.carroKm);
+            var cm = Number(p.carroMin);
+            return {
+              motoBase: Number.isFinite(mb) && mb >= 0 ? Number(mb.toFixed(2)) : 8.0,
+              motoKm: Number.isFinite(mk) && mk >= 0 ? Number(mk.toFixed(2)) : 2.2,
+              motoMin: Number.isFinite(mm) && mm >= 0 ? Number(mm.toFixed(2)) : 12.0,
+              carroBase: Number.isFinite(cb) && cb >= 0 ? Number(cb.toFixed(2)) : 14.0,
+              carroKm: Number.isFinite(ck) && ck >= 0 ? Number(ck.toFixed(2)) : 3.5,
+              carroMin: Number.isFinite(cm) && cm >= 0 ? Number(cm.toFixed(2)) : 20.0
+            };
+          }
+        } catch (e) {}
+        return { motoBase: 8.0, motoKm: 2.2, motoMin: 12.0, carroBase: 14.0, carroKm: 3.5, carroMin: 20.0 };
+      }
+
+      function saveTariffsStorage(t) {
+        try {
+          localStorage.setItem(STORAGE_TARIFFS, JSON.stringify(t));
+        } catch (e) {}
+      }
+
+      function loadAdminPin() {
+        try {
+          var pin = localStorage.getItem(STORAGE_PIN);
+          if (pin && String(pin).trim().length >= 4) return String(pin).trim();
+        } catch (e) {}
+        return DEFAULT_PIN;
+      }
+
+      function loadSoundPreference() {
+        try {
+          return localStorage.getItem(STORAGE_SOUND) === "1";
+        } catch (e) {}
+        return false;
+      }
+
+      function saveSoundPreference(enabled) {
+        try {
+          localStorage.setItem(STORAGE_SOUND, enabled ? "1" : "0");
+        } catch (e) {}
+      }
+
+      function loadFirebaseConfig() {
+        try {
+          var raw = localStorage.getItem(STORAGE_FIREBASE);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            return {
+              databaseURL: (parsed && parsed.databaseURL) ? String(parsed.databaseURL).trim() : "",
+              apiKey: (parsed && parsed.apiKey) ? String(parsed.apiKey).trim() : ""
+            };
+          }
+        } catch (e) {}
+        return { databaseURL: "", apiKey: "" };
+      }
+
+      function saveFirebaseConfigStorage(cfg) {
+        try {
+          localStorage.setItem(STORAGE_FIREBASE, JSON.stringify(cfg));
+        } catch (e) {}
+      }
+
+      function loadOrders() {
+        try {
+          var raw = localStorage.getItem(STORAGE_ORDERS);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function saveOrdersStorage(list) {
+        try {
+          localStorage.setItem(STORAGE_ORDERS, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      // Cálculo por quilometragem (MOTO: Base R$ 8,00 + R$ 2,20/km, mín. R$ 12,00; CARRO: Base R$ 14,00 + R$ 3,50/km, mín. R$ 20,00)
+      function calcPrice(distanceKm, vehicle, tariffsOverride) {
+        var km = normalizeDistanceKm(distanceKm);
+        var t = tariffsOverride || state.tariffs || loadTariffs();
+        var isCarro = String(vehicle || "").toUpperCase() === "CARRO";
+        var base = isCarro
+          ? (Number.isFinite(Number(t.carroBase)) ? Number(t.carroBase) : 14.0)
+          : (Number.isFinite(Number(t.motoBase)) ? Number(t.motoBase) : 8.0);
+        var perKm = isCarro
+          ? (Number.isFinite(Number(t.carroKm)) ? Number(t.carroKm) : 3.5)
+          : (Number.isFinite(Number(t.motoKm)) ? Number(t.motoKm) : 2.2);
+        var minFare = isCarro
+          ? (Number.isFinite(Number(t.carroMin)) ? Number(t.carroMin) : 20.0)
+          : (Number.isFinite(Number(t.motoMin)) ? Number(t.motoMin) : 12.0);
+
+        var rawTotal = base + km * perKm;
+        var appliedMin = rawTotal < minFare;
+        var total = Number((appliedMin ? minFare : rawTotal).toFixed(2));
+        var breakdown =
+          "Base " + formatBRL(base) +
+          " + " + formatKm(km) + " × " + formatBRL(perKm) + "/km = " + formatBRL(rawTotal) +
+          " • Mínimo " + formatBRL(minFare) + (appliedMin ? " (acionado)" : " (não acionado)");
+
+        return {
+          vehicle: isCarro ? "CARRO" : "MOTO",
+          distanceKm: km,
+          base: Number(base.toFixed(2)),
+          perKm: Number(perKm.toFixed(2)),
+          minFare: Number(minFare.toFixed(2)),
+          rawTotal: Number(rawTotal.toFixed(2)),
+          appliedMin: appliedMin,
+          total: total,
+          breakdown: breakdown
+        };
+      }
+
+      function computePrices(km) {
+        var m = calcPrice(km, "MOTO");
+        var c = calcPrice(km, "CARRO");
+        return {
+          moto: m.total,
+          carro: c.total,
+          motoDetail: m,
+          carroDetail: c
+        };
+      }
+
+      var state = {
+        view: "cliente",
+        adminUnlocked: false,
+        adminPin: loadAdminPin(),
+        vehicle: "MOTO",
+        originName: "Centro Piracaia",
+        destName: "Bom Jesus dos Perdões",
+        coordA: { lat: -23.0544, lng: -46.3578 },
+        coordB: { lat: -23.1336, lng: -46.4628 },
+        routeCoords: null,
+        distanceKm: 18.0,
+        tariffs: loadTariffs(),
+        orders: loadOrders(),
+        firebaseConfig: loadFirebaseConfig(),
+        firebaseConnected: false,
+        firebasePollTimer: null,
+        knownOrderCodes: {},
+        progress: 0.25,
+        tapMode: "A",
+        mapLayerMode: "satellite",
+        trackOrder: null,
+        soundEnabled: loadSoundPreference(),
+        audioCtx: null
+      };
+
+      state.orders.forEach(function (o) {
+        if (o && o.code) state.knownOrderCodes[o.code] = true;
+      });
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var box = document.getElementById("toastBox");
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.classList.remove("show");
+        }, 3200);
+      }
+
+      window.copyText = function (text, feedbackMsg) {
+        var ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+        } catch (e) {}
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {}
+        showToast(feedbackMsg || (ok ? "Copiado!" : "Texto: " + text));
+      };
+
+      // Monta o texto automático do Pix Cola e Cola com chave, veículo, distância e valor calculado
+      function buildPixColaText(customOrder) {
+        var km = normalizeDistanceKm(customOrder && customOrder.distanceKm != null ? customOrder.distanceKm : state.distanceKm);
+        var veh = (customOrder && customOrder.vehicle) || state.vehicle || "MOTO";
+        var detail = calcPrice(km, veh);
+        var price = (customOrder && Number.isFinite(Number(customOrder.price)) && Number(customOrder.price) > 0)
+          ? Number(customOrder.price)
+          : detail.total;
+        var origin = (customOrder && customOrder.origin) || (document.getElementById("originInput") && document.getElementById("originInput").value) || state.originName;
+        var dest = (customOrder && customOrder.dest) || (document.getElementById("destInput") && document.getElementById("destInput").value) || state.destName;
+        var clientName = (customOrder && customOrder.clientName) || (document.getElementById("clientName") && document.getElementById("clientName").value.trim()) || "";
+        var codePrefix = (customOrder && customOrder.code) ? (customOrder.code + " • ") : "";
+
+        return (
+          "PIX MPS BUSCAS & ENTREGAS — " + codePrefix + "Chave: " + MPS_PHONE_DISPLAY + "\n" +
+          "Valor: " + formatBRL(price) + " • " + veh + " (" + formatKm(km) + ")\n" +
+          "Rota: " + origin + " -> " + dest + (clientName ? (" • Cliente: " + clientName) : "")
+        );
+      }
+
+      window.refreshPixColaBox = function (customOrder) {
+        var field = document.getElementById("pixColaField");
+        if (!field) return;
+        field.value = buildPixColaText(customOrder || null);
+      };
+
+      window.copyPixColaSummary = function () {
+        window.refreshPixColaBox(null);
+        var field = document.getElementById("pixColaField");
+        var txt = (field && field.value) || buildPixColaText(null);
+        window.copyText(txt, "Pix Cola e Cola com valor e rota copiado!");
+      };
+
+      function ensureAudioUnlocked() {
+  try {
+    var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!state.audioCtx) {
+      state.audioCtx = new AudioContextClass();
+    }
+
+    if (state.audioCtx.state === "suspended") {
+      state.audioCtx.resume().catch(function () {});
+    }
+
+    return state.audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+      function renderSoundButtons() {
+        var hBtn = document.getElementById("headerSoundBtn");
+        var hIcon = document.getElementById("headerSoundIcon");
+        var hText = document.getElementById("headerSoundText");
+        var aLabel = document.getElementById("adminSoundLabel");
+
+        if (state.soundEnabled) {
+          if (hBtn) hBtn.classList.add("active");
+          if (hIcon) hIcon.textContent = "🔊";
+          if (hText) hText.textContent = "Som Ativado";
+          if (aLabel) aLabel.textContent = "Som: Ativado";
+        } else {
+          if (hBtn) hBtn.classList.remove("active");
+          if (hIcon) hIcon.textContent = "🔇";
+          if (hText) hText.textContent = "Ativar Som";
+          if (aLabel) aLabel.textContent = "Som: Ativar";
+        }
+      }
+
+      function playChime(force) {
+        if (!force && !state.soundEnabled) return;
+        var ctx = ensureAudioUnlocked();
+        if (!ctx) return;
+        try {
+          var now = ctx.currentTime;
+          var notes = [659.25, 880.0, 1046.5];
+          notes.forEach(function (freq, idx) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.25);
+          });
+        } catch (e) {}
+      }
+
+      window.toggleSound = function () {
+        state.soundEnabled = !state.soundEnabled;
+        saveSoundPreference(state.soundEnabled);
+        renderSoundButtons();
+        if (state.soundEnabled) {
+          playChime(true);
+          showToast("Som ativado para alertas de novos pedidos.");
+        } else {
+          showToast("Som desativado.");
+        }
+      };
+
+      window.testAlertSound = function () {
+        state.soundEnabled = true;
+        saveSoundPreference(true);
+        renderSoundButtons();
+        playChime(true);
+        showToast("Alerta sonoro testado.");
+      };
+
+      document.addEventListener("pointerdown", function () {
+        if (state.soundEnabled) ensureAudioUnlocked();
+      }, { passive: true });
+
+      function buildTrackingUrl(order) {
+        var payload = {
+          code: order.code,
+          clientName: order.clientName || "",
+          phone: order.phone || "",
+          vehicle: order.vehicle || "MOTO",
+          origin: order.origin || state.originName,
+          dest: order.dest || state.destName,
+          price: order.price,
+          breakdown: order.breakdown,
+          distanceKm: order.distanceKm,
+          status: order.status || "Pendente",
+          progress: typeof order.progress === "number" ? order.progress : state.progress,
+          coordA: order.coordA,
+          coordB: order.coordB
+        };
+        var encoded = encodeURIComponent(JSON.stringify(payload));
+        var base = window.location.href.split("#")[0];
+        return base + "#track=" + encoded;
+      }
+
+      function buildShareTrackWhatsAppUrl(order) {
+        var link = order.trackUrl || buildTrackingUrl(order);
+        var msg =
+          "Olá " + (order.clientName || "cliente") + "! Acompanhe seu pedido " + order.code +
+          " (" + (order.vehicle || "MOTO") + " • " + formatBRL(order.price) + ") ao vivo:\n" + link;
+        var digits = String(order.phone || "").replace(/\D/g, "");
+        var targetPhone = digits.length >= 10 ? (digits.indexOf("55") === 0 ? digits : "55" + digits) : MPS_PHONE_WA;
+        return "https://wa.me/" + targetPhone + "?text=" + encodeURIComponent(msg);
+      }
+
+      function buildWhatsAppMessageText(customOrder) {
+        var km = normalizeDistanceKm(customOrder && customOrder.distanceKm != null ? customOrder.distanceKm : state.distanceKm);
+        var veh = (customOrder && customOrder.vehicle) || state.vehicle || "MOTO";
+        var detail = calcPrice(km, veh);
+        var price = (customOrder && Number.isFinite(Number(customOrder.price)) && Number(customOrder.price) > 0)
+          ? Number(customOrder.price)
+          : detail.total;
+        var breakdown = (customOrder && customOrder.breakdown) || detail.breakdown;
+        var origin = (customOrder && customOrder.origin) || (document.getElementById("originInput") && document.getElementById("originInput").value) || state.originName;
+        var dest = (customOrder && customOrder.dest) || (document.getElementById("destInput") && document.getElementById("destInput").value) || state.destName;
+        var clientName = (customOrder && customOrder.clientName) || (document.getElementById("clientName") && document.getElementById("clientName").value.trim()) || "Cliente";
+        var clientPhone = (customOrder && customOrder.phone) || (document.getElementById("clientPhone") && document.getElementById("clientPhone").value.trim()) || "Não informado";
+        var notes = (customOrder && customOrder.notes) || (document.getElementById("notesInput") && document.getElementById("notesInput").value.trim()) || "";
+        var codeStr = (customOrder && customOrder.code) ? ("Pedido " + customOrder.code + "\n") : "";
+        var draftOrder = customOrder || {
+          code: "#MPS-COTACAO",
+          clientName: clientName,
+          phone: clientPhone,
+          vehicle: veh,
+          origin: origin,
+          dest: dest,
+          price: price,
+          breakdown: breakdown,
+          distanceKm: km,
+          status: "Pendente",
+          coordA: state.coordA,
+          coordB: state.coordB
+        };
+        var trackLink = (customOrder && customOrder.trackUrl) || buildTrackingUrl(draftOrder);
+
+        return (
+          "Olá MPS Buscas & Entregas! " + codeStr +
+          "Veículo: " + veh + "\n" +
+          "Cliente: " + clientName + " (" + clientPhone + ")\n" +
+          "Origem (A): " + origin + "\n" +
+          "Destino (B): " + dest + "\n" +
+          "Distância: " + formatKm(km) + "\n" +
+          "Memória de Cálculo: " + breakdown + "\n" +
+          "Valor: " + formatBRL(price) + " • Pix: " + MPS_PHONE_DISPLAY + "\n" +
+          (notes ? "Obs: " + notes + "\n" : "") +
+          "Link de Rastreio: " + trackLink + "\n"
+        );
+      }
+
+      function syncWhatsAppFallbackLinks(customOrder) {
+        var encoded = encodeURIComponent(buildWhatsAppMessageText(customOrder));
+        var href = "https://wa.me/" + MPS_PHONE_WA + "?text=" + encoded;
+        var alwaysBtn = document.getElementById("alwaysWaFallbackBtn");
+        var headerLink = document.getElementById("headerWaFallbackLink");
+        if (alwaysBtn) alwaysBtn.href = href;
+        if (headerLink) headerLink.href = href;
+      }
+
+      window.copyWhatsAppOrderSummary = function () {
+        window.copyText(buildWhatsAppMessageText(null), "Resumo do pedido e link de rastreio copiados!");
+      };
+
+      window.selectVehicle = function (veh) {
+        state.vehicle = veh === "CARRO" ? "CARRO" : "MOTO";
+        var tabMoto = document.getElementById("tabMoto");
+        var tabCarro = document.getElementById("tabCarro");
+        var badge = document.getElementById("activeVehicleBadge");
+        if (tabMoto) tabMoto.classList.toggle("active", state.vehicle === "MOTO");
+        if (tabCarro) tabCarro.classList.toggle("active", state.vehicle === "CARRO");
+        if (badge) badge.textContent = state.vehicle;
+        renderQuoteDisplay();
+        window.refreshPixColaBox(null);
+        syncWhatsAppFallbackLinks(null);
+      };
+
+      function populateLocationSelects() {
+        var oSel = document.getElementById("originSelect");
+        var dSel = document.getElementById("destSelect");
+        if (!oSel || !dSel) return;
+        oSel.innerHTML = "";
+        dSel.innerHTML = "";
+
+        LOCATION_KEYS.forEach(function (k) {
+          var opt1 = document.createElement("option");
+          opt1.value = k;
+          opt1.textContent = k;
+          if (k === state.originName) opt1.selected = true;
+          oSel.appendChild(opt1);
+
+          var opt2 = document.createElement("option");
+          opt2.value = k;
+          opt2.textContent = k;
+          if (k === state.destName) opt2.selected = true;
+          dSel.appendChild(opt2);
+        });
+      }
+
+      window.applyPresetLocation = function (which) {
+        if (which === "origin") {
+          var val = document.getElementById("originSelect").value;
+          if (LOCATIONS[val]) {
+            state.originName = val;
+            state.coordA = { lat: LOCATIONS[val].lat, lng: LOCATIONS[val].lng };
+            document.getElementById("originInput").value = val;
+            window.calculateRouteAndQuote(true);
+          }
+        } else {
+          var dval = document.getElementById("destSelect").value;
+          if (LOCATIONS[dval]) {
+            state.destName = dval;
+            state.coordB = { lat: LOCATIONS[dval].lat, lng: LOCATIONS[dval].lng };
+            document.getElementById("destInput").value = dval;
+            window.calculateRouteAndQuote(true);
+          }
+        }
+      };
+
+      window.useGpsForPoint = function (pointKey) {
+        var target = pointKey === "B" ? "B" : "A";
+        if (!navigator.geolocation) {
+          showToast("Geolocalização indisponível neste aparelho.");
+          return;
+        }
+        showToast("Obtendo GPS para Ponto " + target + "...");
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            var lat = Number(pos.coords.latitude.toFixed(6));
+            var lng = Number(pos.coords.longitude.toFixed(6));
+            var label = "GPS (" + lat.toFixed(4) + ", " + lng.toFixed(4) + ")";
+            if (target === "A") {
+              state.coordA = { lat: lat, lng: lng };
+              state.originName = label;
+              document.getElementById("originInput").value = label;
+            } else {
+              state.coordB = { lat: lat, lng: lng };
+              state.destName = label;
+              document.getElementById("destInput").value = label;
+            }
+            window.calculateRouteAndQuote(true);
+            if (maps.cliente) {
+              maps.cliente.setView([lat, lng], 14);
+            }
+          },
+          function () {
+            showToast("Permissão de GPS negada ou indisponível.");
+          },
+          { enableHighAccuracy: true, timeout: 9000, maximumAge: 15000 }
+        );
+      };
+
+      function haversineKm(a, b) {
+        var ca = sanitizeCoord(a, LOCATIONS["Centro Piracaia"]);
+        var cb = sanitizeCoord(b, LOCATIONS["Bom Jesus dos Perdões"]);
+        var R = 6371;
+        var dLat = ((cb.lat - ca.lat) * Math.PI) / 180;
+        var dLng = ((cb.lng - ca.lng) * Math.PI) / 180;
+        var lat1 = (ca.lat * Math.PI) / 180;
+        var lat2 = (cb.lat * Math.PI) / 180;
+        var x =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.sin(dLng / 2) * Math.sin(dLng / 2) * Math.cos(lat1) * Math.cos(lat2);
+        var c = 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+        var straightKm = R * c;
+        if (straightKm < 0.08) return 1.0;
+        return normalizeDistanceKm(straightKm * 1.26);
+      }
+
+      function buildFallbackRoutePoints(a, b) {
+        var ca = sanitizeCoord(a, LOCATIONS["Centro Piracaia"]);
+        var cb = sanitizeCoord(b, LOCATIONS["Bom Jesus dos Perdões"]);
+        var steps = 18;
+        var pts = [];
+        var dLat = cb.lat - ca.lat;
+        var dLng = cb.lng - ca.lng;
+        var perpLat = -dLng * 0.07;
+        var perpLng = dLat * 0.07;
+        for (var i = 0; i <= steps; i++) {
+          var t = i / steps;
+          var curve = Math.sin(t * Math.PI);
+          pts.push([
+            Number((ca.lat + dLat * t + perpLat * curve).toFixed(6)),
+            Number((ca.lng + dLng * t + perpLng * curve).toFixed(6))
+          ]);
+        }
+        return pts;
+      }
+
+      function renderQuoteDisplay() {
+        var km = normalizeDistanceKm(state.distanceKm);
+        state.distanceKm = km;
+        var prices = computePrices(km);
+        var activeDetail = state.vehicle === "CARRO" ? prices.carroDetail : prices.motoDetail;
+
+        document.getElementById("quoteDistance").textContent = formatKm(km);
+        document.getElementById("quoteEta").textContent = estimateEtaMinutes(km, activeDetail.vehicle) + " min";
+        document.getElementById("quoteBothPrices").textContent = formatBRL(prices.moto) + " / " + formatBRL(prices.carro);
+        document.getElementById("quoteSelectedVehicle").textContent = activeDetail.vehicle;
+        document.getElementById("quoteSelectedPrice").textContent = formatBRL(activeDetail.total);
+        document.getElementById("quoteBreakdown").textContent = activeDetail.breakdown;
+
+        document.getElementById("compareMotoPrice").textContent = formatBRL(prices.moto);
+        document.getElementById("compareMotoRate").textContent = "Base " + formatBRL(prices.motoDetail.base) + " + " + formatBRL(prices.motoDetail.perKm) + "/km";
+        document.getElementById("compareMotoMin").textContent = "mín. " + formatBRL(prices.motoDetail.minFare);
+
+        document.getElementById("compareCarroPrice").textContent = formatBRL(prices.carro);
+        document.getElementById("compareCarroRate").textContent = "Base " + formatBRL(prices.carroDetail.base) + " + " + formatBRL(prices.carroDetail.perKm) + "/km";
+        document.getElementById("compareCarroMin").textContent = "mín. " + formatBRL(prices.carroDetail.minFare);
+
+        document.getElementById("compareCardMoto").classList.toggle("active", state.vehicle === "MOTO");
+        document.getElementById("compareCardCarro").classList.toggle("active", state.vehicle === "CARRO");
+      }
+
+      var osrmDebounceTimer = null;
+      var osrmRequestSeq = 0;
+
+      function fetchOsrmRoute(a, b, seq) {
+        var ca = sanitizeCoord(a, LOCATIONS["Centro Piracaia"]);
+        var cb = sanitizeCoord(b, LOCATIONS["Bom Jesus dos Perdões"]);
+        var url =
+          "https://router.project-osrm.org/route/v1/driving/" +
+          ca.lng + "," + ca.lat + ";" + cb.lng + "," + cb.lat +
+          "?overview=full&geometries=geojson";
+
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timerId = setTimeout(function () {
+          if (controller) controller.abort();
+        }, 3500);
+
+        fetch(url, controller ? { signal: controller.signal } : {})
+          .then(function (r) {
+            clearTimeout(timerId);
+            if (!r.ok) throw new Error("OSRM HTTP " + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (seq !== osrmRequestSeq) return;
+            var route = data && data.routes && data.routes[0];
+            if (route && Number.isFinite(Number(route.distance)) && Number(route.distance) > 0) {
+              state.distanceKm = normalizeDistanceKm(Number(route.distance) / 1000);
+              if (route.geometry && Array.isArray(route.geometry.coordinates) && route.geometry.coordinates.length > 1) {
+                state.routeCoords = route.geometry.coordinates.map(function (pt) {
+                  return [Number(pt[1]), Number(pt[0])];
+                });
+              }
+              renderQuoteDisplay();
+              window.refreshPixColaBox(null);
+              syncWhatsAppFallbackLinks(null);
+              syncAllMapsRoute(false);
+            }
+          })
+          .catch(function () {
+            clearTimeout(timerId);
+          });
+      }
+
+      window.calculateRouteAndQuote = function (showFeedback) {
+        try {
+          var oText = (document.getElementById("originInput").value || "").trim() || "Centro Piracaia";
+          var dText = (document.getElementById("destInput").value || "").trim() || "Bom Jesus dos Perdões";
+          state.originName = oText;
+          state.destName = dText;
+
+          if (LOCATIONS[oText]) {
+            state.coordA = { lat: LOCATIONS[oText].lat, lng: LOCATIONS[oText].lng };
+          } else {
+            state.coordA = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
+          }
+
+          if (LOCATIONS[dText]) {
+            state.coordB = { lat: LOCATIONS[dText].lat, lng: LOCATIONS[dText].lng };
+          } else {
+            state.coordB = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
+          }
+
+          state.distanceKm = haversineKm(state.coordA, state.coordB);
+          state.routeCoords = buildFallbackRoutePoints(state.coordA, state.coordB);
+          renderQuoteDisplay();
+          window.refreshPixColaBox(null);
+          syncWhatsAppFallbackLinks(null);
+          syncAllMapsRoute(true);
+
+          var seq = ++osrmRequestSeq;
+          clearTimeout(osrmDebounceTimer);
+          osrmDebounceTimer = setTimeout(function () {
+            fetchOsrmRoute(state.coordA, state.coordB, seq);
+          }, 250);
+
+          var detail = calcPrice(state.distanceKm, state.vehicle);
+          if (showFeedback) {
+            showToast(formatKm(detail.distanceKm) + " • " + detail.vehicle + ": " + formatBRL(detail.total));
+          }
+        } catch (err) {
+          state.distanceKm = normalizeDistanceKm(state.distanceKm);
+          renderQuoteDisplay();
+          window.refreshPixColaBox(null);
+          syncWhatsAppFallbackLinks(null);
+          showToast("Cálculo atualizado no modo fallback.");
+        }
+      };
+
+      window.openExternalMaps = function () {
+        var a = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
+        var b = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
+        var url = "https://www.google.com/maps/dir/?api=1&origin=" + a.lat + "," + a.lng + "&destination=" + b.lat + "," + b.lng + "&travelmode=driving";
+        window.open(url, "_blank", "noopener,noreferrer");
+      };
+
+      window.openExternalWaze = function () {
+        var b = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
+        var url = "https://waze.com/ul?ll=" + b.lat + "," + b.lng + "&navigate=yes";
+        window.open(url, "_blank", "noopener,noreferrer");
+      };
+
+      var maps = { cliente: null, admin: null, track: null };
+      var mapLayers = { cliente: null, admin: null, track: null };
+
+      function createTileLayerForMode(mode) {
+        if (mode === "street") {
+          return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap"
+          });
+        }
+        return L.layerGroup([
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 19,
+            attribution: "Tiles &copy; Esri"
+          }),
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 19,
+            opacity: 0.9
+          }),
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 19,
+            opacity: 0.95
+          })
+        ]);
+      }
+
+      function initSingleMap(key, elementId, allowTapEdit) {
+        var el = document.getElementById(elementId);
+        if (!el || typeof L === "undefined") return;
+        if (maps[key]) {
+          setTimeout(function () { maps[key].invalidateSize(); }, 80);
+          return;
+        }
+
+        var map = L.map(elementId, {
+          center: [-23.075, -46.405],
+          zoom: 11,
+          zoomControl: true
+        });
+
+        var baseGroup = createTileLayerForMode(state.mapLayerMode);
+        baseGroup.addTo(map);
+
+        var ca = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
+        var cb = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
+        var pts = state.routeCoords || buildFallbackRoutePoints(ca, cb);
+
+        var markerA = L.circleMarker([ca.lat, ca.lng], {
+          radius: 9,
+          color: "#FFFFFF",
+          weight: 2.5,
+          fillColor: "#133B7A",
+          fillOpacity: 1
+        }).addTo(map).bindTooltip("A: Origem", { permanent: false });
+
+        var markerB = L.circleMarker([cb.lat, cb.lng], {
+          radius: 9,
+          color: "#FFFFFF",
+          weight: 2.5,
+          fillColor: "#0E7A45",
+          fillOpacity: 1
+        }).addTo(map).bindTooltip("B: Destino", { permanent: false });
+
+        var line = L.polyline(pts, {
+          color: "#FF5E00",
+          weight: 5,
+          opacity: 0.92
+        }).addTo(map);
+
+        var mover = L.circleMarker(pts[0] || [ca.lat, ca.lng], {
+          radius: 8,
+          color: "#0B1F3A",
+          weight: 2.5,
+          fillColor: "#FFD000",
+          fillOpacity: 1
+        }).addTo(map).bindTooltip("Posição ao Vivo", { permanent: false });
+
+        if (allowTapEdit) {
+          map.on("click", function (e) {
+            if (!e || !e.latlng) return;
+            var lat = Number(e.latlng.lat.toFixed(6));
+            var lng = Number(e.latlng.lng.toFixed(6));
+            if (state.tapMode === "A") {
+              state.coordA = { lat: lat, lng: lng };
+              state.originName = "Ponto A (" + lat.toFixed(4) + ", " + lng.toFixed(4) + ")";
+              document.getElementById("originInput").value = state.originName;
+              showToast("Ponto A posicionado no mapa.");
+            } else {
+              state.coordB = { lat: lat, lng: lng };
+              state.destName = "Ponto B (" + lat.toFixed(4) + ", " + lng.toFixed(4) + ")";
+              document.getElementById("destInput").value = state.destName;
+              showToast("Ponto B posicionado no mapa.");
+            }
+            window.calculateRouteAndQuote(false);
+          });
+        }
+
+        maps[key] = map;
+        mapLayers[key] = {
+          baseGroup: baseGroup,
+          markerA: markerA,
+          markerB: markerB,
+          line: line,
+          mover: mover
+        };
+
+        syncAllMapsRoute(true);
+        setTimeout(function () { map.invalidateSize(); }, 100);
+      }
+
+      function syncAllMapsRoute(fitBounds) {
+        ["cliente", "admin", "track"].forEach(function (k) {
+          var map = maps[k];
+          var l = mapLayers[k];
+          if (!map || !l) return;
+
+          var a = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
+          var b = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
+          var pts = (Array.isArray(state.routeCoords) && state.routeCoords.length > 1)
+            ? state.routeCoords
+            : buildFallbackRoutePoints(a, b);
+          var p = state.progress;
+
+          if (k === "track" && state.trackOrder) {
+            if (state.trackOrder.coordA && state.trackOrder.coordB) {
+              a = sanitizeCoord(state.trackOrder.coordA, a);
+              b = sanitizeCoord(state.trackOrder.coordB, b);
+              pts = buildFallbackRoutePoints(a, b);
+            }
+            if (state.trackOrder.status === "Entregue") {
+              p = 1;
+            } else if (typeof state.trackOrder.progress === "number") {
+              p = state.trackOrder.progress;
+            }
+          }
+
+          l.markerA.setLatLng([a.lat, a.lng]);
+          l.markerB.setLatLng([b.lat, b.lng]);
+          l.line.setLatLngs(pts);
+
+          var idx = Math.min(pts.length - 1, Math.max(0, Math.floor(p * (pts.length - 1))));
+          l.mover.setLatLng(pts[idx] || [a.lat, a.lng]);
+
+          if (fitBounds) {
+            try {
+              map.fitBounds(L.latLngBounds(pts), { padding: [32, 32], maxZoom: 14 });
+            } catch (e) {}
+          }
+        });
+      }
+
+      window.setMapLayerMode = function (mode) {
+        state.mapLayerMode = mode === "street" ? "street" : "satellite";
+        ["Cliente", "Admin", "Track"].forEach(function (suf) {
+          var satBtn = document.getElementById("btnLayerSat" + suf);
+          var stBtn = document.getElementById("btnLayerStreet" + suf);
+          if (satBtn) {
+            satBtn.className = state.mapLayerMode === "satellite" ? "btn btn-royal btn-sm" : "btn btn-outline btn-sm";
+          }
+          if (stBtn) {
+            stBtn.className = state.mapLayerMode === "street" ? "btn btn-royal btn-sm" : "btn btn-outline btn-sm";
+          }
+        });
+
+        ["cliente", "admin", "track"].forEach(function (k) {
+          var map = maps[k];
+          var l = mapLayers[k];
+          if (!map || !l) return;
+          if (l.baseGroup) map.removeLayer(l.baseGroup);
+          l.baseGroup = createTileLayerForMode(state.mapLayerMode);
+          l.baseGroup.addTo(map);
+        });
+      };
+
+      window.setTapMode = function (mode) {
+        state.tapMode = mode === "B" ? "B" : "A";
+        document.getElementById("tapModeA").classList.toggle("active", state.tapMode === "A");
+        document.getElementById("tapModeB").classList.toggle("active", state.tapMode === "B");
+      };
+
+      window.centerRegionPiracaia = function () {
+        if (maps.cliente) {
+          maps.cliente.setView([-23.075, -46.405], 11);
+        }
+      };
+
+      setInterval(function () {
+        state.progress += 0.04;
+        if (state.progress > 1) state.progress = 0.05;
+        syncAllMapsRoute(false);
+        if (state.view === "track") {
+          renderTrackingScreen();
+        }
+      }, 1200);
+
+      window.submitOrder = function () {
+        window.calculateRouteAndQuote(false);
+        var name = (document.getElementById("clientName").value || "").trim() || "Cliente MPS";
+        var phone = (document.getElementById("clientPhone").value || "").trim();
+        var digits = phone.replace(/\D/g, "");
+        if (digits.length < 10) {
+          showToast("Informe seu WhatsApp ou telefone com DDD.");
+          document.getElementById("clientPhone").focus();
+          return;
+        }
+
+        var detail = calcPrice(state.distanceKm, state.vehicle);
+        var code = "#MPS-" + String(Math.floor(100 + Math.random() * 900));
+
+        var order = {
+          code: code,
+          clientName: name,
+          phone: phone,
+          vehicle: detail.vehicle,
+          origin: state.originName,
+          dest: state.destName,
+          notes: (document.getElementById("notesInput").value || "").trim(),
+          distanceKm: detail.distanceKm,
+          price: detail.total,
+          breakdown: detail.breakdown,
+          status: "Pendente",
+          progress: 0.15,
+          createdAt: new Date().toISOString(),
+          coordA: sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]),
+          coordB: sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"])
+        };
+        order.trackUrl = buildTrackingUrl(order);
+
+        state.knownOrderCodes[order.code] = true;
+        state.orders = [order].concat(state.orders.filter(function (item) { return item.code !== order.code; }));
+        saveOrdersStorage(state.orders);
+
+        if (state.firebaseConfig && state.firebaseConfig.databaseURL && window.MPSFirebaseSDK) {
+          window.MPSFirebaseSDK.publishOrder(state.firebaseConfig, order);
+        }
+
+        window.refreshPixColaBox(order);
+        syncWhatsAppFallbackLinks(order);
+
+        var confBox = document.getElementById("clientOrderConfirmation");
+        confBox.classList.remove("hidden");
+        document.getElementById("confOrderTitle").textContent = "Pedido " + order.code + " — " + formatBRL(order.price);
+        document.getElementById("confOrderDetails").textContent =
+          order.vehicle + " • " + formatKm(order.distanceKm) + " • " + order.breakdown + " • Pix: " + MPS_PHONE_DISPLAY;
+        document.getElementById("confTrackCodeBadge").textContent = order.code;
+        document.getElementById("confTrackLinkInput").value = order.trackUrl;
+        document.getElementById("confSendTrackWaBtn").href = buildShareTrackWhatsAppUrl(order);
+
+        var waUrl = "https://wa.me/" + MPS_PHONE_WA + "?text=" + encodeURIComponent(buildWhatsAppMessageText(order));
+        document.getElementById("clientOrderWaLink").href = waUrl;
+        var trackBtn = document.getElementById("clientOrderTrackLink");
+        trackBtn.href = "#track=" + encodeURIComponent(JSON.stringify({
+          code: order.code,
+          clientName: order.clientName,
+          phone: order.phone,
+          vehicle: order.vehicle,
+          origin: order.origin,
+          dest: order.dest,
+          price: order.price,
+          breakdown: order.breakdown,
+          distanceKm: order.distanceKm,
+          status: order.status,
+          progress: order.progress,
+          coordA: order.coordA,
+          coordB: order.coordB
+        }));
+        trackBtn.onclick = function (ev) {
+          ev.preventDefault();
+          openTrackingWithOrder(order);
+        };
+
+        showToast("Pedido " + order.code + " criado com Pix Cola e Cola e link de rastreio!");
+        if (state.adminUnlocked) {
+          renderAdminDashboard();
+        }
+      };
+
+      function fillAdminInputs() {
+        document.getElementById("tarMotoBase").value = Number(state.tariffs.motoBase).toFixed(2);
+        document.getElementById("tarMotoKm").value = Number(state.tariffs.motoKm).toFixed(2);
+        document.getElementById("tarMotoMin").value = Number(state.tariffs.motoMin).toFixed(2);
+        document.getElementById("tarCarroBase").value = Number(state.tariffs.carroBase).toFixed(2);
+        document.getElementById("tarCarroKm").value = Number(state.tariffs.carroKm).toFixed(2);
+        document.getElementById("tarCarroMin").value = Number(state.tariffs.carroMin).toFixed(2);
+        document.getElementById("fbDatabaseUrl").value = state.firebaseConfig.databaseURL || "";
+        document.getElementById("fbApiKey").value = state.firebaseConfig.apiKey || "";
+      }
+
+      window.unlockAdmin = function () {
+        var typed = (document.getElementById("adminPinInput").value || "").trim();
+        if (typed === state.adminPin) {
+          state.adminUnlocked = true;
+          document.getElementById("adminLockCard").classList.add("hidden");
+          document.getElementById("adminDashboard").classList.remove("hidden");
+          fillAdminInputs();
+          renderAdminDashboard();
+          initSingleMap("admin", "mapAdmin", false);
+          showToast("Painel Admin desbloqueado.");
+        } else {
+          showToast("PIN incorreto. Use 1234 ou o PIN definido.");
+        }
+      };
+
+      window.lockAdmin = function () {
+        state.adminUnlocked = false;
+        document.getElementById("adminPinInput").value = "";
+        document.getElementById("adminDashboard").classList.add("hidden");
+        document.getElementById("adminLockCard").classList.remove("hidden");
+      };
+
+      window.changeAdminPin = function () {
+        var nextPin = (document.getElementById("newAdminPin").value || "").trim();
+        if (nextPin.length < 4) {
+          showToast("O novo PIN deve ter pelo menos 4 caracteres.");
+          return;
+        }
+        state.adminPin = nextPin;
+        try {
+          localStorage.setItem(STORAGE_PIN, nextPin);
+        } catch (e) {}
+        document.getElementById("newAdminPin").value = "";
+        showToast("PIN do administrador atualizado.");
+      };
+
+      window.saveTariffs = function () {
+        var mb = Number(document.getElementById("tarMotoBase").value);
+        var mk = Number(document.getElementById("tarMotoKm").value);
+        var mm = Number(document.getElementById("tarMotoMin").value);
+        var cb = Number(document.getElementById("tarCarroBase").value);
+        var ck = Number(document.getElementById("tarCarroKm").value);
+        var cm = Number(document.getElementById("tarCarroMin").value);
+
+        if ([mb, mk, mm, cb, ck, cm].some(function (v) { return !Number.isFinite(v) || v < 0; })) {
+          showToast("Preencha valores válidos (zero ou maior).");
+          return;
+        }
+
+        state.tariffs = {
+          motoBase: Number(mb.toFixed(2)),
+          motoKm: Number(mk.toFixed(2)),
+          motoMin: Number(mm.toFixed(2)),
+          carroBase: Number(cb.toFixed(2)),
+          carroKm: Number(ck.toFixed(2)),
+          carroMin: Number(cm.toFixed(2))
+        };
+        saveTariffsStorage(state.tariffs);
+        renderQuoteDisplay();
+        window.refreshPixColaBox(null);
+        syncWhatsAppFallbackLinks(null);
+        if (state.adminUnlocked) renderAdminDashboard();
+        showToast("Tarifas salvas e sincronizadas.");
+      };
+
+      function statusToProgress(status) {
+        if (status === "Entregue") return 1.0;
+        if (status === "Em Rota de Entrega") return 0.68;
+        if (status === "A Caminho da Coleta") return 0.35;
+        if (status === "Cancelado") return 0.0;
+        return 0.12;
+      }
+
+      window.updateOrderStatus = function (code, nextStatus) {
+        var updatedOrder = null;
+        state.orders = state.orders.map(function (o) {
+          if (o.code === code) {
+            var nextProg = statusToProgress(nextStatus);
+            var copy = Object.assign({}, o, { status: nextStatus, progress: nextProg });
+            copy.trackUrl = buildTrackingUrl(copy);
+            updatedOrder = copy;
+            return copy;
+          }
+          return o;
+        });
+        saveOrdersStorage(state.orders);
+        if (updatedOrder && state.firebaseConfig.databaseURL && window.MPSFirebaseSDK) {
+          window.MPSFirebaseSDK.publishOrder(state.firebaseConfig, updatedOrder);
+        }
+        if (state.trackOrder && state.trackOrder.code === code) {
+          state.trackOrder.status = nextStatus;
+          state.trackOrder.progress = statusToProgress(nextStatus);
+          renderTrackingScreen();
+          syncAllMapsRoute(false);
+        }
+        renderAdminDashboard();
+        showToast("Pedido " + code + " → " + nextStatus);
+      };
+
+      window.nudgeOrderPosition = function (code) {
+        var updatedOrder = null;
+        state.orders = state.orders.map(function (o) {
+          if (o.code === code) {
+            var curProg = typeof o.progress === "number" ? o.progress : 0.2;
+            var nextProg = curProg >= 0.95 ? 0.2 : Number(Math.min(1, curProg + 0.18).toFixed(2));
+            var copy = Object.assign({}, o, { progress: nextProg });
+            if (copy.status === "Pendente") copy.status = "Em Rota de Entrega";
+            copy.trackUrl = buildTrackingUrl(copy);
+            updatedOrder = copy;
+            return copy;
+          }
+          return o;
+        });
+        saveOrdersStorage(state.orders);
+        if (updatedOrder && state.firebaseConfig.databaseURL && window.MPSFirebaseSDK) {
+          window.MPSFirebaseSDK.publishOrder(state.firebaseConfig, updatedOrder);
+        }
+        if (updatedOrder && state.trackOrder && state.trackOrder.code === code) {
+          state.trackOrder.progress = updatedOrder.progress;
+          state.trackOrder.status = updatedOrder.status;
+          renderTrackingScreen();
+          syncAllMapsRoute(false);
+        }
+        renderAdminDashboard();
+        showToast("Posição ao vivo de " + code + " atualizada.");
+      };
+
+      function renderAdminDashboard() {
+        var orders = Array.isArray(state.orders) ? state.orders : [];
+        var activeCount = 0;
+        var doneCount = 0;
+        var motoCount = 0;
+        var carroCount = 0;
+        var totalRevenue = 0;
+
+        orders.forEach(function (o) {
+          var km = normalizeDistanceKm(o.distanceKm);
+          var detail = calcPrice(km, o.vehicle);
+          var val = Number.isFinite(Number(o.price)) && Number(o.price) > 0 ? Number(o.price) : detail.total;
+          if (o.status !== "Cancelado") {
+            totalRevenue += val;
+          }
+          if (o.status === "Entregue") {
+            doneCount += 1;
+          } else if (o.status !== "Cancelado") {
+            activeCount += 1;
+          }
+          if (String(o.vehicle || "").toUpperCase() === "CARRO") {
+            carroCount += 1;
+          } else {
+            motoCount += 1;
+          }
+        });
+
+        document.getElementById("finTotalCount").textContent = String(orders.length);
+        document.getElementById("finActiveCount").textContent = String(activeCount);
+        document.getElementById("finDoneCount").textContent = String(doneCount);
+        document.getElementById("finTotalRevenue").textContent = formatBRL(totalRevenue);
+        document.getElementById("finFleetMix").textContent = "Moto: " + motoCount + " pedidos • Carro: " + carroCount + " pedidos";
+        document.getElementById("adminOrdersBadge").textContent = orders.length + (orders.length === 1 ? " pedido" : " pedidos");
+
+        var listEl = document.getElementById("adminOrdersList");
+        if (!listEl) return;
+
+        if (orders.length === 0) {
+          listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0;">Nenhum pedido registrado ainda.</div>';
+          return;
+        }
+
+        listEl.innerHTML = "";
+        orders.forEach(function (o) {
+          var km = normalizeDistanceKm(o.distanceKm);
+          var detail = calcPrice(km, o.vehicle);
+          var price = Number.isFinite(Number(o.price)) && Number(o.price) > 0 ? Number(o.price) : detail.total;
+          var breakdown = o.breakdown || detail.breakdown;
+          var currentStatus = o.status || "Pendente";
+          var normalizedOrder = Object.assign({}, o, { distanceKm: km, price: price, breakdown: breakdown, status: currentStatus });
+          var trackLink = normalizedOrder.trackUrl || buildTrackingUrl(normalizedOrder);
+          normalizedOrder.trackUrl = trackLink;
+          var shareTrackWa = buildShareTrackWhatsAppUrl(normalizedOrder);
+
+          var statusOptionsHtml = ORDER_STATUSES.map(function (st) {
+            return '<option value="' + escapeHtml(st) + '"' + (st === currentStatus ? " selected" : "") + '>' + escapeHtml(st) + "</option>";
+          }).join("");
+
+          var div = document.createElement("div");
+          div.className = "order-item";
+          div.innerHTML =
+            '<div class="order-top">' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<span class="order-code">' + escapeHtml(o.code) + '</span>' +
+                '<span class="badge badge-navy">' + escapeHtml(o.vehicle || "MOTO") + '</span>' +
+                '<span class="badge ' + (currentStatus === "Entregue" ? "badge-ok" : "badge-orange") + '">' + escapeHtml(currentStatus) + '</span>' +
+              '</div>' +
+              '<div class="order-price">' + formatBRL(price) + '</div>' +
+            '</div>' +
+            '<div class="order-meta">' +
+              '<strong>' + escapeHtml(o.clientName || "Cliente") + '</strong> • ' + escapeHtml(o.phone || MPS_PHONE_DISPLAY) + ' • ' + formatKm(km) + '<br/>' +
+              'Origem (A): ' + escapeHtml(o.origin || "-") + ' → Destino (B): ' + escapeHtml(o.dest || "-") + '<br/>' +
+              '<span style="color:#133B7A;font-weight:600;">' + escapeHtml(breakdown) + '</span>' +
+              (o.notes ? '<br/>Obs: ' + escapeHtml(o.notes) : '') +
+            '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;">' +
+              '<select style="flex:1 1 190px;padding:8px 10px;font-size:12.5px;" data-role="status-select" data-code="' + escapeHtml(o.code) + '">' +
+                statusOptionsHtml +
+              '</select>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-action="nudge" data-code="' + escapeHtml(o.code) + '">Atualizar Posição</button>' +
+            '</div>' +
+            '<div class="track-share-box">' +
+              '<div class="track-share-title"><span>Link de Rastreio do Cliente (#track=...)</span></div>' +
+              '<input type="text" class="track-link-field" readonly value="' + escapeHtml(trackLink) + '" />' +
+              '<div class="btn-row" style="margin-top:0;">' +
+                '<button type="button" class="btn btn-royal btn-sm" data-action="copy" data-link="' + escapeHtml(trackLink) + '">Copiar Link de Rastreio</button>' +
+                '<a class="btn btn-success btn-sm" href="' + escapeHtml(shareTrackWa) + '" target="_blank" rel="noopener noreferrer">Enviar Link de Rastreio ao Cliente</a>' +
+                '<button type="button" class="btn btn-outline btn-sm" data-action="track" data-code="' + escapeHtml(o.code) + '">Abrir Rastreio</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="btn-row">' +
+              '<a class="btn btn-primary btn-sm" href="https://wa.me/' + MPS_PHONE_WA + '" target="_blank" rel="noopener noreferrer">WhatsApp MPS</a>' +
+              '<a class="btn btn-outline btn-sm" href="tel:+5511943203970">Ligar 11 94320-3970</a>' +
+            '</div>';
+          listEl.appendChild(div);
+        });
+
+        listEl.onchange = function (ev) {
+          var sel = ev.target.closest("select[data-role='status-select']");
+          if (!sel) return;
+          var code = sel.getAttribute("data-code");
+          if (code) {
+            window.updateOrderStatus(code, sel.value);
+          }
+        };
+
+        listEl.onclick = function (ev) {
+          var btn = ev.target.closest("button");
+          if (!btn) return;
+          var action = btn.getAttribute("data-action");
+          var code = btn.getAttribute("data-code");
+          if (action === "nudge" && code) {
+            window.nudgeOrderPosition(code);
+          } else if (action === "track" && code) {
+            var found = state.orders.find(function (item) { return item.code === code; });
+            if (found) openTrackingWithOrder(found);
+          } else if (action === "copy") {
+            window.copyText(btn.getAttribute("data-link") || "", "Link de rastreamento copiado!");
+          }
+        };
+      }
+
+      function mergeRemoteOrders(remoteList) {
+        if (!Array.isArray(remoteList) || remoteList.length === 0) return;
+        var byCode = {};
+        state.orders.forEach(function (o) {
+          if (o && o.code) byCode[o.code] = o;
+        });
+
+        var hasNewOrder = false;
+        remoteList.forEach(function (ro) {
+          if (!ro || !ro.code) return;
+          if (!state.knownOrderCodes[ro.code]) {
+            state.knownOrderCodes[ro.code] = true;
+            hasNewOrder = true;
+          }
+          var km = normalizeDistanceKm(ro.distanceKm);
+          var detail = calcPrice(km, ro.vehicle);
+          var merged = Object.assign({}, byCode[ro.code], ro, {
+            distanceKm: km,
+            price: Number.isFinite(Number(ro.price)) && Number(ro.price) > 0 ? Number(ro.price) : detail.total,
+            breakdown: ro.breakdown || detail.breakdown
+          });
+          merged.trackUrl = buildTrackingUrl(merged);
+          byCode[ro.code] = merged;
+        });
+
+        state.orders = Object.keys(byCode)
+          .map(function (k) { return byCode[k]; })
+          .sort(function (a, b) {
+            return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+          });
+
+        saveOrdersStorage(state.orders);
+        if (state.adminUnlocked) {
+          renderAdminDashboard();
+        }
+        if (hasNewOrder) {
+          playChime(false);
+          showToast("Novo pedido recebido em tempo real!");
+        }
+      }
+
+      function updateFirebaseBadge() {
+        var badge = document.getElementById("fbStatusBadge");
+        if (!badge) return;
+        if (state.firebaseConfig && state.firebaseConfig.databaseURL) {
+          badge.textContent = state.firebaseConnected ? "Firebase Online" : "Firebase Ativo";
+          badge.className = "status-pill live";
+        } else {
+          badge.textContent = "LocalStorage";
+          badge.className = "status-pill";
+        }
+      }
+
+      function startFirebaseSync() {
+        if (state.firebasePollTimer) {
+          clearInterval(state.firebasePollTimer);
+          state.firebasePollTimer = null;
+        }
+        var cfg = state.firebaseConfig;
+        if (!cfg || !cfg.databaseURL) {
+          state.firebaseConnected = false;
+          updateFirebaseBadge();
+          return;
+        }
+
+        if (window.MPSFirebaseSDK && typeof window.MPSFirebaseSDK.connect === "function") {
+          window.MPSFirebaseSDK.connect(
+            cfg,
+            function (remoteOrders) { mergeRemoteOrders(remoteOrders); },
+            function (connected) {
+              state.firebaseConnected = Boolean(connected);
+              updateFirebaseBadge();
+            }
+          );
+        }
+
+        var cleanUrl = String(cfg.databaseURL).trim().replace(/\/+$/, "");
+        var restUrl = cleanUrl + "/mps_buscas_entregas/orders.json" + (cfg.apiKey ? ("?auth=" + encodeURIComponent(cfg.apiKey)) : "");
+
+        function pollRest() {
+          fetch(restUrl)
+            .then(function (r) {
+              if (!r.ok) throw new Error("REST status " + r.status);
+              return r.json();
+            })
+            .then(function (data) {
+              state.firebaseConnected = true;
+              updateFirebaseBadge();
+              if (!data) return;
+              var list = Array.isArray(data)
+                ? data.filter(Boolean)
+                : Object.keys(data).map(function (k) { return data[k]; }).filter(Boolean);
+              mergeRemoteOrders(list);
+            })
+            .catch(function () {});
+        }
+
+        pollRest();
+        state.firebasePollTimer = setInterval(pollRest, 8000);
+      }
+
+      window.showMPSNotificationToast = function (message) {
+        showToast(message);
+      };
+
+      window.enableMPSNotifications = async function () {
+        var btn = document.getElementById("adminNotifyBtn");
+        if (btn) btn.disabled = true;
+        try {
+          if (!window.MPSFirebaseSDK || typeof window.MPSFirebaseSDK.enableNotifications !== "function") {
+            throw new Error("Módulo de notificações ainda não está disponível.");
+          }
+          await window.MPSFirebaseSDK.enableNotifications();
+          if (btn) btn.textContent = "Notificações ativadas";
+          showToast("Celular registrado no servidor de notificações. Agora vamos testar com um pedido novo.");
+        } catch (error) {
+          showToast(error && error.message ? error.message : "Não foi possível ativar as notificações.");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      };
+
+      window.testMPSNotification = async function () {
+        try {
+          if (!window.MPSFirebaseSDK || typeof window.MPSFirebaseSDK.testNotification !== "function") {
+            throw new Error("Módulo de notificações ainda não está disponível.");
+          }
+          await window.MPSFirebaseSDK.testNotification();
+        } catch (error) {
+          showToast(error && error.message ? error.message : "Falha no teste de notificação.");
+        }
+      };
+
+      window.saveAndConnectFirebase = function () {
+        var url = (document.getElementById("fbDatabaseUrl").value || "").trim().replace(/\/+$/, "");
+        var key = (document.getElementById("fbApiKey").value || "").trim();
+        if (!url || url.indexOf("http") !== 0) {
+          showToast("Informe uma Firebase Database URL válida (https://...).");
+          return;
+        }
+        state.firebaseConfig = { databaseURL: url, apiKey: key };
+        saveFirebaseConfigStorage(state.firebaseConfig);
+        state.firebaseConnected = true;
+        updateFirebaseBadge();
+        startFirebaseSync();
+        showToast("Firebase Realtime Database conectado!");
+      };
+
+      window.disconnectFirebase = function () {
+        state.firebaseConfig = { databaseURL: "", apiKey: "" };
+        state.firebaseConnected = false;
+        saveFirebaseConfigStorage(state.firebaseConfig);
+        if (state.firebasePollTimer) {
+          clearInterval(state.firebasePollTimer);
+          state.firebasePollTimer = null;
+        }
+        document.getElementById("fbDatabaseUrl").value = "";
+        document.getElementById("fbApiKey").value = "";
+        updateFirebaseBadge();
+        showToast("Modo alterado para LocalStorage.");
+      };
+
+      function openTrackingWithOrder(order) {
+        var km = normalizeDistanceKm(order.distanceKm);
+        var veh = order.vehicle === "CARRO" ? "CARRO" : "MOTO";
+        var detail = calcPrice(km, veh);
+        var ca = sanitizeCoord(order.coordA, state.coordA);
+        var cb = sanitizeCoord(order.coordB, state.coordB);
+        state.trackOrder = {
+          code: order.code || "#MPS-LIVE",
+          clientName: order.clientName || "",
+          phone: order.phone || "",
+          vehicle: veh,
+          origin: order.origin || state.originName,
+          dest: order.dest || state.destName,
+          price: Number.isFinite(Number(order.price)) && Number(order.price) > 0 ? Number(order.price) : detail.total,
+          breakdown: order.breakdown || detail.breakdown,
+          distanceKm: km,
+          status: order.status || "Em Rota de Entrega",
+          progress: typeof order.progress === "number" ? order.progress : state.progress,
+          coordA: ca,
+          coordB: cb
+        };
+        state.trackOrder.trackUrl = buildTrackingUrl(state.trackOrder);
+        window.switchView("track");
+        renderTrackingScreen();
+        syncAllMapsRoute(true);
+      }
+
+      function renderTrackingScreen() {
+        var km = normalizeDistanceKm(state.distanceKm);
+        var detail = calcPrice(km, state.vehicle);
+        var ca = sanitizeCoord(state.coordA, LOCATIONS["Centro Piracaia"]);
+        var cb = sanitizeCoord(state.coordB, LOCATIONS["Bom Jesus dos Perdões"]);
+        var t = state.trackOrder || {
+          code: "#MPS-LIVE",
+          clientName: "",
+          phone: "",
+          vehicle: detail.vehicle,
+          origin: state.originName,
+          dest: state.destName,
+          price: detail.total,
+          breakdown: detail.breakdown,
+          distanceKm: km,
+          status: "Em Rota de Entrega",
+          progress: state.progress,
+          coordA: ca,
+          coordB: cb
+        };
+        var shareUrl = buildTrackingUrl(t);
+
+        document.getElementById("trackRouteSubtitle").textContent =
+          "Pedido " + t.code + " • " + t.origin + " → " + t.dest + (t.clientName ? (" • Cliente: " + t.clientName) : "");
+        document.getElementById("trackVehicleBadge").textContent = t.vehicle;
+        document.getElementById("trackStatus").textContent = t.status;
+        document.getElementById("trackKm").textContent = formatKm(t.distanceKm);
+        document.getElementById("trackPrice").textContent = formatBRL(t.price);
+        document.getElementById("trackBreakdown").textContent = t.breakdown || calcPrice(t.distanceKm, t.vehicle).breakdown;
+        document.getElementById("trackOriginLabel").textContent = "Origem: " + t.origin;
+        document.getElementById("trackDestLabel").textContent = "Destino: " + t.dest;
+        document.getElementById("trackCoordSummary").textContent =
+          t.coordA.lat.toFixed(4) + ", " + t.coordA.lng.toFixed(4) + " → " + t.coordB.lat.toFixed(4) + ", " + t.coordB.lng.toFixed(4);
+        document.getElementById("trackShareLinkInput").value = shareUrl;
+        document.getElementById("trackSendWhatsAppBtn").href = buildShareTrackWhatsAppUrl(Object.assign({}, t, { trackUrl: shareUrl }));
+
+        var ratio = t.status === "Entregue" ? 1 : (typeof t.progress === "number" ? t.progress : state.progress);
+        var pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+        document.getElementById("trackProgressBar").style.width = pct + "%";
+        document.getElementById("trackProgressText").textContent = pct + "% concluído";
+      }
+
+      window.copyCurrentTrackLink = function () {
+        var km = normalizeDistanceKm(state.distanceKm);
+        var detail = calcPrice(km, state.vehicle);
+        var t = state.trackOrder || {
+          code: "#MPS-LIVE",
+          clientName: "",
+          phone: "",
+          vehicle: detail.vehicle,
+          origin: state.originName,
+          dest: state.destName,
+          price: detail.total,
+          breakdown: detail.breakdown,
+          distanceKm: km,
+          status: "Em Rota de Entrega",
+          progress: state.progress,
+          coordA: state.coordA,
+          coordB: state.coordB
+        };
+        var link = buildTrackingUrl(t);
+        window.copyText(link, "Link de rastreamento copiado!");
+      };
+
+      window.switchView = function (targetView) {
+        state.view = targetView;
+        document.getElementById("viewCliente").classList.toggle("hidden", targetView !== "cliente");
+        document.getElementById("viewAdmin").classList.toggle("hidden", targetView !== "admin");
+        document.getElementById("viewTrack").classList.toggle("hidden", targetView !== "track");
+
+        document.getElementById("navCliente").classList.toggle("active", targetView === "cliente");
+        document.getElementById("navAdmin").classList.toggle("active", targetView === "admin");
+        document.getElementById("navTrack").classList.toggle("active", targetView === "track");
+
+        if (targetView === "cliente") {
+          initSingleMap("cliente", "mapCliente", true);
+          if (maps.cliente) setTimeout(function () { maps.cliente.invalidateSize(); }, 80);
+        } else if (targetView === "admin") {
+          if (state.adminUnlocked) {
+            renderAdminDashboard();
+            initSingleMap("admin", "mapAdmin", false);
+            if (maps.admin) setTimeout(function () { maps.admin.invalidateSize(); }, 80);
+          }
+        } else if (targetView === "track") {
+          initSingleMap("track", "mapTrack", false);
+          renderTrackingScreen();
+          if (maps.track) setTimeout(function () { maps.track.invalidateSize(); }, 80);
+        }
+      };
+
+      function parseHashRoute() {
+        var h = window.location.hash || "";
+        if (h.indexOf("#track=") === 0) {
+          var raw = h.slice(7);
+          try {
+            var decoded = JSON.parse(decodeURIComponent(raw));
+            if (decoded && typeof decoded === "object") {
+              openTrackingWithOrder(decoded);
+              return;
+            }
+          } catch (e) {}
+          var matched = state.orders.find(function (o) { return o.code === decodeURIComponent(raw); });
+          if (matched) {
+            openTrackingWithOrder(matched);
+            return;
+          }
+          window.switchView("track");
+        } else if (h === "#admin") {
+          window.switchView("admin");
+        }
+      }
+
+      window.addEventListener("hashchange", parseHashRoute);
+
+      window.addEventListener("DOMContentLoaded", function () {
+        registerPwaAssets();
+        populateLocationSelects();
+        renderSoundButtons();
+        updateFirebaseBadge();
+        window.calculateRouteAndQuote(false);
+        initSingleMap("cliente", "mapCliente", true);
+        startFirebaseSync();
+        parseHashRoute();
+      });
+    })();
+  </script>
+
+</body>
+</html>
