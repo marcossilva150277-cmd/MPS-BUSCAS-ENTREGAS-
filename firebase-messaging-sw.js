@@ -1,4 +1,4 @@
-/* MPS Buscas & Entregas — Firebase Cloud Messaging */
+/* MPS Buscas & Entregas — Firebase Cloud Messaging background service worker */
 importScripts('https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging-compat.js');
 
@@ -19,7 +19,6 @@ messaging.onBackgroundMessage(function(payload) {
   const data = payload && payload.data ? payload.data : {};
   const title = data.title || 'Novo pedido MPS';
   const body = data.body || 'Você recebeu um novo pedido.';
-
   return self.registration.showNotification(title, {
     body: body,
     icon: MPS_HOME + 'icon.svg',
@@ -35,13 +34,8 @@ messaging.onBackgroundMessage(function(payload) {
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || MPS_HOME;
-
   event.waitUntil((async function() {
-    const clientsList = await self.clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true
-    });
-
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clientsList) {
       if ('focus' in client) {
         await client.focus();
@@ -49,7 +43,6 @@ self.addEventListener('notificationclick', function(event) {
         return;
       }
     }
-
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
