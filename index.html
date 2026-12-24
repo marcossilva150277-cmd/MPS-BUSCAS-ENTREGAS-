@@ -2242,24 +2242,15 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         if (query.length < 3) { showToast("Digite pelo menos 3 letras do endereço."); return; }
         var seq = ++addressSearchSequence[point];
         box.style.display = "block";
-        box.textContent = "Buscando ruas, bairros e cidades da região...";
+        box.textContent = "Buscando ruas e bairros de Piracaia...";
 
-        // Busca em mais de uma forma: nome digitado, bairro/cidade e município vizinho.
-        // Os resultados são limitados à região para evitar sugestões de outros estados.
-        // Pesquisa em toda a área atendida, sem prender a busca ao Centro de Piracaia.
-        // Se a pessoa já informar uma cidade, prioriza o texto digitado sem duplicar o município.
-        var municipalities = [
-          "Piracaia, SP, Brasil",
-          "Bom Jesus dos Perdões, SP, Brasil",
-          "Joanópolis, SP, Brasil",
-          "Nazaré Paulista, SP, Brasil",
-          "Atibaia, SP, Brasil",
-          "Bragança Paulista, SP, Brasil"
-        ];
-        var queryHasCity = /piracaia|bom jesus dos perdões|joanópolis|naz(ar|á)é paulista|atibaia|bragança paulista/i.test(query);
+        // Nesta etapa, restringimos a busca a Piracaia para validar bairros e ruas locais.
+        // O texto digitado é pesquisado com o município e, em seguida, sem complemento.
+        // Isso evita consultas em cidades vizinhas enquanto corrigimos o autocomplete.
+        var queryHasCity = /piracaia/i.test(query);
         var localTerms = queryHasCity
           ? [query, query + ", São Paulo, Brasil"]
-          : municipalities.map(function (city) { return query + ", " + city; }).concat([query]);
+          : [query + ", Piracaia, São Paulo, Brasil", query + ", Piracaia, SP, Brasil", query];
         var features = [];
         var seen = Object.create(null);
 
@@ -2267,8 +2258,8 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           var lng = Number(coords && coords[0]);
           var lat = Number(coords && coords[1]);
           if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-          // Área aproximada de atendimento: Piracaia e municípios próximos.
-          if (lat < -23.55 || lat > -22.85 || lng < -46.85 || lng > -46.05) return;
+          // Limites aproximados do município de Piracaia/SP.
+          if (lat < -23.20 || lat > -22.88 || lng < -46.55 || lng > -46.20) return;
           var key = lat.toFixed(5) + "," + lng.toFixed(5);
           if (seen[key]) return;
           seen[key] = true;
@@ -2298,7 +2289,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           for (var ni = 0; ni < localTerms.length && features.length < 10; ni++) {
             if (seq !== addressSearchSequence[point]) return;
             try {
-              var nominatimUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&viewbox=-46.85,-22.85,-46.05,-23.55&q=" + encodeURIComponent(localTerms[ni]);
+              var nominatimUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&viewbox=-46.55,-22.88,-46.20,-23.20&q=" + encodeURIComponent(localTerms[ni]);
               var fallbackResponse = await fetch(nominatimUrl, { headers: { "Accept": "application/json" } });
               if (fallbackResponse.ok) {
                 var fallbackData = await fallbackResponse.json();
@@ -2316,7 +2307,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         if (seq !== addressSearchSequence[point]) return;
         box.textContent = "";
         if (!features.length) {
-          box.textContent = "Não encontramos esse endereço agora. Tente informar rua + bairro + cidade ou use o botão GPS.";
+          box.textContent = "Não encontramos esse endereço em Piracaia. Tente informar rua + bairro ou confirme se o local está mapeado no OpenStreetMap.";
           return;
         }
         features.slice(0, 10).forEach(function (feature) {
