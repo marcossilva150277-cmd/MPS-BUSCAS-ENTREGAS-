@@ -901,7 +901,7 @@
                 </button>
               </div>
               <div style="display:flex;gap:6px;align-items:stretch;">
-                <input type="text" id="originInput" value="Centro Piracaia" placeholder="Rua, número ou bairro de coleta" autocomplete="off" oninput="addressInputChanged('A')" style="flex:1;min-width:0;" />
+                <input type="text" id="originInput" value="" placeholder="Rua, bairro ou cidade de origem" autocomplete="off" oninput="addressInputChanged('A')" style="flex:1;min-width:0;" />
                 <button type="button" class="btn btn-royal btn-sm" onclick="searchAddressNow('A')" aria-label="Buscar endereço de origem" title="Buscar rua ou bairro">🔎</button>
               </div>
               <div id="originSuggestions" class="address-suggestions" style="display:none;"></div>
@@ -921,7 +921,7 @@
                 </button>
               </div>
               <div style="display:flex;gap:6px;align-items:stretch;">
-                <input type="text" id="destInput" value="Bom Jesus dos Perdões" placeholder="Rua, número ou bairro de entrega" autocomplete="off" oninput="addressInputChanged('B')" style="flex:1;min-width:0;" />
+                <input type="text" id="destInput" value="" placeholder="Rua, bairro ou cidade de destino" autocomplete="off" oninput="addressInputChanged('B')" style="flex:1;min-width:0;" />
                 <button type="button" class="btn btn-outline btn-sm" onclick="searchAddressNow('B')" aria-label="Buscar endereço de destino" title="Buscar rua ou bairro">🔎</button>
               </div>
               <div id="destSuggestions" class="address-suggestions" style="display:none;"></div>
@@ -2242,19 +2242,24 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         if (query.length < 3) { showToast("Digite pelo menos 3 letras do endereço."); return; }
         var seq = ++addressSearchSequence[point];
         box.style.display = "block";
-        box.textContent = "Buscando ruas e bairros de Piracaia e região...";
+        box.textContent = "Buscando ruas, bairros e cidades da região...";
 
         // Busca em mais de uma forma: nome digitado, bairro/cidade e município vizinho.
         // Os resultados são limitados à região para evitar sugestões de outros estados.
-        var localTerms = [
-          query + ", Piracaia, São Paulo, Brasil",
-          query + ", Piracaia, SP",
-          query + ", Bom Jesus dos Perdões, SP",
-          query + ", Joanópolis, SP",
-          query + ", Nazaré Paulista, SP",
-          query + ", Atibaia, SP",
-          query
+        // Pesquisa em toda a área atendida, sem prender a busca ao Centro de Piracaia.
+        // Se a pessoa já informar uma cidade, prioriza o texto digitado sem duplicar o município.
+        var municipalities = [
+          "Piracaia, SP, Brasil",
+          "Bom Jesus dos Perdões, SP, Brasil",
+          "Joanópolis, SP, Brasil",
+          "Nazaré Paulista, SP, Brasil",
+          "Atibaia, SP, Brasil",
+          "Bragança Paulista, SP, Brasil"
         ];
+        var queryHasCity = /piracaia|bom jesus dos perdões|joanópolis|naz(ar|á)é paulista|atibaia|bragança paulista/i.test(query);
+        var localTerms = queryHasCity
+          ? [query, query + ", São Paulo, Brasil"]
+          : municipalities.map(function (city) { return query + ", " + city; }).concat([query]);
         var features = [];
         var seen = Object.create(null);
 
@@ -2271,10 +2276,10 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         }
 
         // Photon: costuma retornar ruas, bairros e pontos de interesse do OpenStreetMap.
-        for (var qi = 0; qi < localTerms.length && features.length < 8; qi++) {
+        for (var qi = 0; qi < localTerms.length; qi++) {
           if (seq !== addressSearchSequence[point]) return;
           try {
-            var photonUrl = "https://photon.komoot.io/api/?limit=12&lang=pt&lat=-23.0544&lon=-46.3578&q=" + encodeURIComponent(localTerms[qi]);
+            var photonUrl = "https://photon.komoot.io/api/?limit=12&lang=pt&q=" + encodeURIComponent(localTerms[qi]);
             var response = await fetch(photonUrl, { headers: { "Accept": "application/json" } });
             if (response.ok) {
               var data = await response.json();
