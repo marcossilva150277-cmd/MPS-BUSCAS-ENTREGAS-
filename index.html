@@ -2241,45 +2241,80 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         var query = (input.value || "").trim();
         if (query.length < 3) { showToast("Digite pelo menos 3 letras do endereço."); return; }
         var seq = ++addressSearchSequence[point];
-        box.style.display = "block"; box.textContent = "Buscando ruas e bairros...";
-        var searchText = query + (query.toLowerCase().includes("piracaia") ? "" : ", Piracaia, São Paulo, Brasil");
+        box.style.display = "block";
+        box.textContent = "Buscando ruas e bairros de Piracaia e região...";
+
+        // Busca em mais de uma forma: nome digitado, bairro/cidade e município vizinho.
+        // Os resultados são limitados à região para evitar sugestões de outros estados.
+        var localTerms = [
+          query + ", Piracaia, São Paulo, Brasil",
+          query + ", Piracaia, SP",
+          query + ", Bom Jesus dos Perdões, SP",
+          query + ", Joanópolis, SP",
+          query + ", Nazaré Paulista, SP",
+          query + ", Atibaia, SP",
+          query
+        ];
         var features = [];
-        // O Photon pode não encontrar uma rua quando a cidade é anexada à busca.
-        // Tentamos primeiro a frase completa e depois o nome digitado sem complemento.
-        var photonQueries = [searchText, query + ", Piracaia, SP", query];
-        for (var qi = 0; qi < photonQueries.length && !features.length; qi++) {
+        var seen = Object.create(null);
+
+        function addResult(coords, label) {
+          var lng = Number(coords && coords[0]);
+          var lat = Number(coords && coords[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+          // Área aproximada de atendimento: Piracaia e municípios próximos.
+          if (lat < -23.55 || lat > -22.85 || lng < -46.85 || lng > -46.05) return;
+          var key = lat.toFixed(5) + "," + lng.toFixed(5);
+          if (seen[key]) return;
+          seen[key] = true;
+          features.push({ coords: [lng, lat], label: label || "Endereço no mapa" });
+        }
+
+        // Photon: costuma retornar ruas, bairros e pontos de interesse do OpenStreetMap.
+        for (var qi = 0; qi < localTerms.length && features.length < 8; qi++) {
+          if (seq !== addressSearchSequence[point]) return;
           try {
-            var photonUrl = "https://photon.komoot.io/api/?limit=10&lang=pt&lat=-23.0544&lon=-46.3578&q=" + encodeURIComponent(photonQueries[qi]);
+            var photonUrl = "https://photon.komoot.io/api/?limit=12&lang=pt&lat=-23.0544&lon=-46.3578&q=" + encodeURIComponent(localTerms[qi]);
             var response = await fetch(photonUrl, { headers: { "Accept": "application/json" } });
             if (response.ok) {
               var data = await response.json();
-              features = (data.features || []).filter(function (f) {
-                return f.geometry && f.geometry.coordinates && f.geometry.coordinates.length >= 2;
-              }).map(function (f) {
-                return { coords: f.geometry.coordinates, label: formatPhotonAddress(f.properties || {}) };
+              (data.features || []).forEach(function (f) {
+                if (!f.geometry || !f.geometry.coordinates) return;
+                var props = f.properties || {};
+                var label = formatPhotonAddress(props);
+                addResult(f.geometry.coordinates, label);
               });
             }
-          } catch (err) { /* tenta outra consulta e depois o serviço alternativo */ }
-          if (seq !== addressSearchSequence[point]) return;
+          } catch (err) { /* tenta o próximo termo/serviço */ }
         }
-        if (!features.length) {
-          try {
-            var nominatimUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&country=Brazil&viewbox=-46.65,-22.80,-46.05,-23.35&q=" + encodeURIComponent(searchText);
-            var fallbackResponse = await fetch(nominatimUrl, { headers: { "Accept": "application/json" } });
-            if (fallbackResponse.ok) {
-              var fallbackData = await fallbackResponse.json();
-              features = (fallbackData || []).filter(function (f) { return f.lat && f.lon; }).map(function (f) {
-                var a = f.address || {};
-                var labelParts = [f.name || a.road || a.suburb || a.neighbourhood, a.house_number, a.suburb || a.neighbourhood || a.city_district, a.city || a.town || a.village || a.municipality, a.state].filter(Boolean);
-                return { coords: [Number(f.lon), Number(f.lat)], label: labelParts.filter(function (v, i, arr) { return arr.indexOf(v) === i; }).join(" - ") || f.display_name };
-              });
-            }
-          } catch (err) { /* ambos serviços indisponíveis */ }
+
+        // Nominatim como segunda fonte, com foco geográfico na região.
+        if (features.length < 5 && seq === addressSearchSequence[point]) {
+          for (var ni = 0; ni < localTerms.length && features.length < 10; ni++) {
+            if (seq !== addressSearchSequence[point]) return;
+            try {
+              var nominatimUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&viewbox=-46.85,-22.85,-46.05,-23.55&q=" + encodeURIComponent(localTerms[ni]);
+              var fallbackResponse = await fetch(nominatimUrl, { headers: { "Accept": "application/json" } });
+              if (fallbackResponse.ok) {
+                var fallbackData = await fallbackResponse.json();
+                (fallbackData || []).forEach(function (f) {
+                  if (!f.lat || !f.lon) return;
+                  var a = f.address || {};
+                  var labelParts = [f.name || a.road || a.suburb || a.neighbourhood || a.hamlet, a.house_number, a.suburb || a.neighbourhood || a.city_district, a.city || a.town || a.village || a.municipality, a.state].filter(Boolean);
+                  addResult([Number(f.lon), Number(f.lat)], labelParts.filter(function (v, i, arr) { return arr.indexOf(v) === i; }).join(" - ") || f.display_name);
+                });
+              }
+            } catch (err) { /* serviço pode estar temporariamente indisponível */ }
+          }
         }
+
         if (seq !== addressSearchSequence[point]) return;
         box.textContent = "";
-        if (!features.length) { box.textContent = "Nenhum endereço encontrado agora. Confira o nome da rua/bairro ou use o GPS."; return; }
-        features.forEach(function (feature) {
+        if (!features.length) {
+          box.textContent = "Não encontramos esse endereço agora. Tente informar rua + bairro + cidade ou use o botão GPS.";
+          return;
+        }
+        features.slice(0, 10).forEach(function (feature) {
           var coords = feature.coords;
           var label = feature.label;
           var button = document.createElement("button");
@@ -2556,7 +2591,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
         }
       }, 1200);
 
-      window.submitOrder = function () {
+      window.submitOrder = async function () {
         window.calculateRouteAndQuote(false);
         var name = (document.getElementById("clientName").value || "").trim() || "Cliente MPS";
         var phone = (document.getElementById("clientPhone").value || "").trim();
@@ -2595,8 +2630,9 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
 
         // Todo pedido novo vai ao servidor central, mesmo quando o cliente
         // não tem a configuração Firebase administrativa salva no navegador.
+        var serverSent = false;
         if (window.MPSFirebaseSDK && typeof window.MPSFirebaseSDK.publishOrder === "function") {
-          window.MPSFirebaseSDK.publishOrder(state.firebaseConfig, order);
+          serverSent = await window.MPSFirebaseSDK.publishOrder(state.firebaseConfig, order);
         }
 
         window.refreshPixColaBox(order);
@@ -2634,7 +2670,9 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
           openTrackingWithOrder(order);
         };
 
-        showToast("Pedido " + order.code + " criado com Pix Cola e Cola e link de rastreio!");
+        showToast(serverSent
+          ? "Pedido " + order.code + " enviado ao servidor. Notificação solicitada!"
+          : "Pedido " + order.code + " salvo neste aparelho, mas o servidor não confirmou o envio. Use o WhatsApp ou verifique o Worker.");
         if (state.adminUnlocked) {
           renderAdminDashboard();
         }
